@@ -205,7 +205,7 @@ Navigasi harus:
 Jangan menggunakan navigasi ini pada akun bendahara atau admin.
 
 ### 6. RESPONSIVE DESIGN
-
+ 
 Prioritaskan tampilan HP Android.
 
 Uji ukuran:
