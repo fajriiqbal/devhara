@@ -1,199 +1,274 @@
+{% extends 'core/student_base.html' %}
 {% load humanize %}
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#0f172a">
-    <title>Tagihan Saya - Portal Siswa</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-</head>
-<body class="min-h-screen bg-slate-50 pb-24 text-slate-800 sm:pb-0">
-    <header class="sticky top-0 z-30 border-b border-white/10 bg-slate-950 text-white shadow-lg shadow-slate-950/10">
-        <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
-            <div>
-                <a href="{% url 'home' %}" class="text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-300 sm:text-xs">MTs Sunan Kalijaga</a>
-                <h1 class="mt-1 text-lg font-black sm:text-xl">Tagihan Saya</h1>
+
+{% block title %}Beranda Siswa{% endblock %}
+
+{% block content %}
+<div class="space-y-5 sm:space-y-7">
+    <section id="beranda" class="overflow-hidden rounded-[1.75rem] bg-[radial-gradient(circle_at_100%_0,rgba(134,239,172,0.22),transparent_38%),linear-gradient(135deg,#065b36,#087443)] p-5 text-white shadow-[0_18px_42px_rgba(6,91,54,0.18)] sm:rounded-[2rem] sm:p-8">
+        <div class="flex items-start justify-between gap-4">
+            <div class="min-w-0">
+                <div class="text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-100 sm:text-xs">Portal Keuangan Siswa</div>
+                <p class="mt-4 text-sm font-medium text-emerald-50">Selamat datang,</p>
+                <h1 class="mt-1 break-words text-2xl font-black leading-tight sm:text-3xl">{{ siswa.nama }}</h1>
+                <div class="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-emerald-50 sm:text-sm">
+                    <span>NIS {{ siswa.nis }}</span>
+                    <span aria-hidden="true" class="text-emerald-200">·</span>
+                    <span>Kelas {{ siswa.kelas }}</span>
+                </div>
             </div>
-            <nav class="hidden items-center gap-2 text-sm sm:flex">
-                <a href="{% url 'student_dashboard' %}" aria-current="page" class="rounded-xl bg-white/10 px-4 py-2.5 font-semibold">Tagihan</a>
-                <a href="{% url 'student_profile' %}" class="rounded-xl px-4 py-2.5 font-semibold text-slate-300 hover:bg-white/10 hover:text-white">Profil</a>
-                <form method="post" action="{% url 'student_logout' %}">
-                    {% csrf_token %}
-                    <button type="submit" class="rounded-xl border border-white/15 px-4 py-2.5 font-semibold text-slate-200 hover:bg-white/10">Keluar</button>
-                </form>
-            </nav>
-            <div class="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-400/15 text-sm font-bold text-emerald-200 sm:hidden" aria-label="Profil {{ siswa.nama }}">
+            <div role="img" class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-white/15 bg-white/10 text-lg font-black text-white sm:h-14 sm:w-14 sm:text-xl" aria-label="Inisial {{ siswa.nama }}">
                 {{ siswa.nama|first|upper }}
             </div>
         </div>
-    </header>
 
-    <main class="mx-auto max-w-7xl space-y-5 px-4 py-5 sm:space-y-6 sm:px-6 sm:py-8 lg:px-8">
-        {% if messages %}
-            {% for message in messages %}
-                <div class="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 sm:px-5 sm:py-4">{{ message }}</div>
-            {% endfor %}
-        {% endif %}
+        <div class="mt-5 flex flex-wrap items-center gap-2">
+            <span class="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-2 text-xs font-semibold text-white">
+                <span class="h-2 w-2 rounded-full bg-emerald-300"></span>
+                {{ selected_semester.nama|default:"Semester belum tersedia" }}
+            </span>
+            {% if siswa.pondok %}
+                <span class="rounded-full border border-white/15 bg-white/10 px-3 py-2 text-xs font-medium text-emerald-50">{{ siswa.pondok }}</span>
+            {% endif %}
+        </div>
+    </section>
 
-        <section class="overflow-hidden rounded-[1.7rem] bg-[radial-gradient(circle_at_top_right,rgba(16,185,129,0.25),transparent_38%),linear-gradient(135deg,#0f172a,#1e293b)] p-5 text-white shadow-lg sm:rounded-[2rem] sm:p-8">
+    <section aria-label="Ringkasan keuangan" class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+        <article class="col-span-2 rounded-[1.5rem] border border-amber-200 bg-[linear-gradient(135deg,#fff7ed,#fffbeb)] p-5 shadow-sm sm:col-span-1 sm:p-6">
             <div class="flex items-start justify-between gap-3">
-                <div>
-                    <div class="text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-300 sm:text-xs">Ringkasan Tagihan</div>
-                    <h2 class="mt-3 text-2xl font-black leading-tight sm:text-3xl">Halo, {{ siswa.nama }}</h2>
-                    <p class="mt-2 text-sm text-slate-300">NIS {{ siswa.nis }} <span class="px-1 text-slate-500">·</span> Kelas {{ siswa.kelas }}</p>
-                </div>
-                <div class="hidden h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/10 text-lg font-black text-emerald-200 sm:flex">
-                    {{ siswa.nama|first|upper }}
+                <div class="text-[10px] font-bold uppercase tracking-[0.16em] text-amber-800 sm:text-xs">Sisa Tagihan</div>
+                <span class="rounded-full px-2.5 py-1 text-[10px] font-bold {% if total_sisa > 0 %}bg-amber-100 text-amber-900{% else %}bg-emerald-100 text-emerald-800{% endif %}">
+                    {% if total_sisa > 0 %}Perlu dibayar{% else %}Lunas{% endif %}
+                </span>
+            </div>
+            <div class="mt-3 break-words text-2xl font-black leading-tight text-slate-950 sm:text-3xl">Rp {{ total_sisa|intcomma }}</div>
+            <p class="mt-1 text-xs text-amber-900">Sisa untuk semester terpilih</p>
+        </article>
+        <article class="rounded-[1.5rem] border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+            <div class="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500 sm:text-xs">Total Tagihan</div>
+            <div class="mt-3 break-words text-lg font-black leading-tight text-slate-900 sm:text-2xl">Rp {{ total_tagihan|intcomma }}</div>
+            <p class="mt-1 text-[11px] text-slate-500">Nilai seluruh tagihan</p>
+        </article>
+        <article class="rounded-[1.5rem] border border-emerald-200 bg-emerald-50 p-4 shadow-sm sm:p-6">
+            <div class="text-[10px] font-bold uppercase tracking-[0.14em] text-emerald-800 sm:text-xs">Sudah Dibayar</div>
+            <div class="mt-3 break-words text-lg font-black leading-tight text-emerald-900 sm:text-2xl">Rp {{ total_terbayar|intcomma }}</div>
+            <p class="mt-1 text-[11px] text-emerald-800">Pembayaran tercatat</p>
+        </article>
+    </section>
+
+    <section class="grid gap-3 sm:grid-cols-2">
+        <article class="flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-slate-100 text-slate-700" aria-hidden="true">
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M5 4h14v16l-3-2-4 2-4-2-3 2zM9 9h6M9 13h6"/></svg>
+            </span>
+            <div>
+                <div class="text-xs font-semibold text-slate-500">Jumlah tagihan</div>
+                <div class="mt-1 text-lg font-black text-slate-900">{{ tagihan_rows|length }} <span class="text-sm font-semibold text-slate-500">item</span></div>
+            </div>
+        </article>
+        <article class="flex items-center gap-4 rounded-2xl border border-emerald-200 bg-white p-4 shadow-sm">
+            <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700" aria-hidden="true">
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="m5 12 4 4L19 6"/></svg>
+            </span>
+            <div>
+                <div class="text-xs font-semibold text-slate-500">Status pembayaran</div>
+                <div class="mt-1 text-sm font-bold {% if total_sisa > 0 %}text-amber-700{% else %}text-emerald-700{% endif %}">
+                    {% if total_sisa > 0 %}Masih ada tagihan{% else %}Tidak ada sisa tagihan{% endif %}
                 </div>
             </div>
-            {% if selected_semester %}
-                <div class="mt-5 inline-flex max-w-full items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-2 text-xs text-slate-200">
-                    <span class="h-2 w-2 shrink-0 rounded-full bg-emerald-400"></span>
-                    <span class="truncate">{{ selected_semester.nama }}</span>
-                </div>
-            {% endif %}
-        </section>
+        </article>
+    </section>
 
-        <section class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
-            <article class="col-span-2 rounded-[1.5rem] border border-amber-200 bg-[linear-gradient(135deg,#fff7ed,#fffbeb)] p-5 shadow-sm sm:col-span-1 sm:p-6">
-                <div class="text-[10px] font-bold uppercase tracking-[0.16em] text-amber-700 sm:text-xs">Sisa Tagihan</div>
-                <div class="mt-2 break-words text-2xl font-black leading-tight text-slate-900 sm:text-3xl">Rp {{ total_sisa|intcomma }}</div>
-                <p class="mt-1 text-xs text-amber-800">Yang perlu diselesaikan</p>
-            </article>
-            <article class="rounded-[1.5rem] border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-                <div class="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500 sm:text-xs">Total Tagihan</div>
-                <div class="mt-2 break-words text-lg font-black leading-tight text-slate-900 sm:text-2xl">Rp {{ total_tagihan|intcomma }}</div>
-            </article>
-            <article class="rounded-[1.5rem] border border-emerald-200 bg-emerald-50 p-4 shadow-sm sm:p-6">
-                <div class="text-[10px] font-bold uppercase tracking-[0.14em] text-emerald-700 sm:text-xs">Sudah Dibayar</div>
-                <div class="mt-2 break-words text-lg font-black leading-tight text-emerald-800 sm:text-2xl">Rp {{ total_terbayar|intcomma }}</div>
-            </article>
-        </section>
-
-        <section id="tagihan" class="scroll-mt-24 rounded-[1.6rem] border border-slate-200 bg-white p-4 shadow-sm sm:rounded-3xl sm:p-7">
-            <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-                <div>
-                    <div class="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400 sm:text-xs">Rincian</div>
-                    <h2 class="mt-1 text-lg font-bold text-slate-900 sm:mt-2 sm:text-xl">Tagihan Saya</h2>
-                </div>
-                <form method="get" class="grid grid-cols-[1fr_auto] items-end gap-2 sm:flex">
+    <section id="tagihan" class="scroll-mt-24 rounded-[1.6rem] border border-slate-200 bg-white p-4 shadow-sm sm:rounded-[1.8rem] sm:p-7">
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+                <div class="text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-700 sm:text-xs">Rincian Keuangan</div>
+                <h2 class="mt-1 text-lg font-black text-slate-900 sm:mt-2 sm:text-xl">Tagihan Saya</h2>
+                <p class="mt-1 text-xs text-slate-500 sm:text-sm">Status dan nominal tagihan pada semester yang dipilih.</p>
+            </div>
+            {% if semester_list %}
+                <form method="get" class="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 sm:flex">
                     <div class="min-w-0">
-                        <label for="semester" class="mb-1 block text-xs font-semibold text-slate-600">Pilih semester</label>
-                        <select id="semester" name="semester" class="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm sm:min-w-52">
+                        <label for="semester" class="mb-1 block text-xs font-semibold text-slate-600">Semester</label>
+                        <select id="semester" name="semester" class="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm focus:border-emerald-700 focus:outline-none focus:ring-4 focus:ring-emerald-100 sm:min-w-52">
                             {% for semester in semester_list %}
                                 <option value="{{ semester.pk }}" {% if selected_semester.pk == semester.pk %}selected{% endif %}>{{ semester.nama }}</option>
                             {% endfor %}
                         </select>
                     </div>
-                    <button type="submit" class="min-h-11 rounded-xl bg-slate-800 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-900">Lihat</button>
+                    <button type="submit" class="min-h-11 rounded-xl bg-emerald-800 px-4 text-sm font-bold text-white transition hover:bg-emerald-900">Tampilkan</button>
                 </form>
-            </div>
+            {% endif %}
+        </div>
 
-            <div class="mt-4 space-y-3 md:hidden">
-                {% for row in tagihan_rows %}
-                    <article class="rounded-2xl border border-slate-200 p-4">
+        <div class="mt-4 grid gap-3 lg:grid-cols-2">
+            {% for row in tagihan_rows %}
+                <article class="student-bill-card rounded-2xl border border-slate-200 bg-white p-4 transition hover:border-emerald-200 hover:shadow-sm sm:p-5"
+                    data-due-date="{{ row.tagihan.jatuh_tempo|date:'Y-m-d' }}"
+                    data-bill-unpaid="{% if row.sisa > 0 %}true{% else %}false{% endif %}">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="min-w-0">
+                            <h3 class="break-words text-sm font-bold text-slate-900 sm:text-base">{{ row.tagihan.jenis.nama }}</h3>
+                            <p class="mt-1 break-words text-xs text-slate-500">{{ row.tagihan.periode|default:row.tagihan.semester.nama }}</p>
+                        </div>
+                        <span class="shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold sm:text-xs
+                            {% if row.status == 'Lunas' %}bg-emerald-100 text-emerald-800
+                            {% elif row.status == 'Cicilan' %}bg-amber-100 text-amber-900
+                            {% else %}bg-rose-50 text-rose-700{% endif %}">
+                            {{ row.status }}
+                        </span>
+                    </div>
+
+                    <div class="mt-4 grid grid-cols-2 gap-x-3 gap-y-4 border-t border-slate-100 pt-4">
+                        <div>
+                            <div class="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Nominal</div>
+                            <div class="mt-1 break-words text-sm font-bold text-slate-900">Rp {{ row.tagihan.nominal|intcomma }}</div>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Jatuh tempo</div>
+                            <div class="mt-1 text-sm font-semibold text-slate-700">{{ row.tagihan.jatuh_tempo|date:"d M Y"|default:"Belum ditentukan" }}</div>
+                        </div>
+                        <div>
+                            <div class="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Dibayar</div>
+                            <div class="mt-1 break-words text-sm font-semibold text-emerald-700">Rp {{ row.total_terbayar|intcomma }}</div>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Sisa</div>
+                            <div class="mt-1 break-words text-sm font-bold {% if row.sisa > 0 %}text-rose-700{% else %}text-slate-700{% endif %}">Rp {{ row.sisa|intcomma }}</div>
+                        </div>
+                    </div>
+                    <details class="group mt-4 border-t border-slate-100 pt-3">
+                        <summary class="student-invoice-details flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-2 text-xs font-bold text-emerald-800 transition hover:bg-emerald-50">
+                            <span>Lihat rincian lengkap</span>
+                            <svg aria-hidden="true" class="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg>
+                        </summary>
+                        <dl class="mt-2 grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-3 text-xs">
+                            <div>
+                                <dt class="text-slate-500">Nama siswa</dt>
+                                <dd class="mt-1 break-words font-semibold text-slate-900">{{ siswa.nama }}</dd>
+                            </div>
+                            <div>
+                                <dt class="text-slate-500">NIS</dt>
+                                <dd class="mt-1 break-all font-semibold text-slate-900">{{ siswa.nis }}</dd>
+                            </div>
+                            <div>
+                                <dt class="text-slate-500">Kelas</dt>
+                                <dd class="mt-1 font-semibold text-slate-900">{{ siswa.kelas }}</dd>
+                            </div>
+                            <div>
+                                <dt class="text-slate-500">Semester</dt>
+                                <dd class="mt-1 break-words font-semibold text-slate-900">{{ row.tagihan.semester.nama }}</dd>
+                            </div>
+                            <div class="col-span-2">
+                                <dt class="text-slate-500">Status pembayaran</dt>
+                                <dd class="mt-1 font-semibold {% if row.status == 'Lunas' %}text-emerald-700{% elif row.status == 'Cicilan' %}text-amber-800{% else %}text-rose-700{% endif %}">{{ row.status }}</dd>
+                            </div>
+                        </dl>
+                    </details>
+                </article>
+            {% empty %}
+                <div class="rounded-2xl border border-dashed border-slate-300 px-4 py-9 text-center lg:col-span-2">
+                    <span class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-500" aria-hidden="true">
+                        <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M5 4h14v16l-3-2-4 2-4-2-3 2zM9 9h6M9 13h6"/></svg>
+                    </span>
+                    <p class="mt-3 font-bold text-slate-800">Belum ada tagihan</p>
+                    <p class="mt-1 text-sm text-slate-500">Tagihan untuk semester ini belum tersedia.</p>
+                </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <section id="tagihan-jatuh-tempo" class="scroll-mt-24 rounded-[1.6rem] border border-amber-200 bg-amber-50/70 p-4 sm:rounded-[1.8rem] sm:p-6">
+        <div class="flex items-start gap-3">
+            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-800" aria-hidden="true">
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2"/></svg>
+            </span>
+            <div>
+                <h2 class="text-sm font-black text-slate-900 sm:text-base">Mendekati jatuh tempo</h2>
+                <p class="mt-1 text-xs leading-5 text-slate-600">Tagihan belum lunas yang jatuh tempo dalam 7 hari ke depan.</p>
+            </div>
+        </div>
+        <div id="upcoming-bills-list" class="mt-4 grid gap-2 sm:grid-cols-2">
+            {% for row in tagihan_rows %}
+                {% if row.sisa > 0 and row.tagihan.jatuh_tempo %}
+                    <div class="upcoming-bill-item hidden rounded-xl border border-amber-200/80 bg-white px-4 py-3" data-due-date="{{ row.tagihan.jatuh_tempo|date:'Y-m-d' }}">
                         <div class="flex items-start justify-between gap-3">
                             <div class="min-w-0">
-                                <h3 class="break-words font-bold text-slate-900">{{ row.tagihan.jenis.nama }}</h3>
-                                <p class="mt-1 text-xs text-slate-500">{{ row.tagihan.periode|default:row.tagihan.semester.nama }}</p>
+                                <div class="break-words text-sm font-bold text-slate-900">{{ row.tagihan.jenis.nama }}</div>
+                                <div class="mt-1 text-xs text-slate-500">{{ row.tagihan.periode|default:row.tagihan.semester.nama }}</div>
                             </div>
-                            <span class="shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold {% if row.status == 'Lunas' %}bg-emerald-100 text-emerald-800{% elif row.status == 'Cicilan' %}bg-amber-100 text-amber-800{% else %}bg-slate-100 text-slate-700{% endif %}">{{ row.status }}</span>
-                        </div>
-                        <div class="mt-4 grid grid-cols-2 gap-y-3 border-t border-slate-100 pt-3 text-sm">
-                            <div>
-                                <div class="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Tagihan</div>
-                                <div class="mt-1 font-semibold text-slate-800">Rp {{ row.tagihan.nominal|intcomma }}</div>
+                            <div class="shrink-0 text-right">
+                                <div class="text-xs font-semibold text-amber-800">{{ row.tagihan.jatuh_tempo|date:"d M Y" }}</div>
+                                <div class="mt-1 text-xs font-bold text-rose-700">Sisa Rp {{ row.sisa|intcomma }}</div>
                             </div>
-                            <div class="text-right">
-                                <div class="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Sudah dibayar</div>
-                                <div class="mt-1 font-semibold text-emerald-700">Rp {{ row.total_terbayar|intcomma }}</div>
-                            </div>
-                            <div class="col-span-2 flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2">
-                                <span class="text-xs font-semibold text-slate-600">Sisa pembayaran</span>
-                                <span class="font-bold {% if row.sisa > 0 %}text-amber-700{% else %}text-slate-700{% endif %}">Rp {{ row.sisa|intcomma }}</span>
-                            </div>
-                        </div>
-                    </article>
-                {% empty %}
-                    <div class="rounded-2xl border border-dashed border-slate-300 px-4 py-8 text-center">
-                        <p class="font-semibold text-slate-700">Belum ada tagihan</p>
-                        <p class="mt-1 text-sm text-slate-500">Belum ada tagihan untuk semester ini.</p>
-                    </div>
-                {% endfor %}
-            </div>
-
-            <div class="mt-5 hidden overflow-x-auto md:block">
-                <table class="min-w-full text-left text-sm">
-                    <thead class="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
-                        <tr>
-                            <th class="px-4 py-3">Jenis / Periode</th>
-                            <th class="px-4 py-3 text-right">Tagihan</th>
-                            <th class="px-4 py-3 text-right">Dibayar</th>
-                            <th class="px-4 py-3 text-right">Sisa</th>
-                            <th class="px-4 py-3">Status</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-100">
-                        {% for row in tagihan_rows %}
-                            <tr>
-                                <td class="px-4 py-4">
-                                    <div class="font-semibold text-slate-900">{{ row.tagihan.jenis.nama }}</div>
-                                    <div class="mt-1 text-xs text-slate-500">{{ row.tagihan.periode|default:row.tagihan.semester.nama }}</div>
-                                </td>
-                                <td class="px-4 py-4 text-right">Rp {{ row.tagihan.nominal|intcomma }}</td>
-                                <td class="px-4 py-4 text-right font-semibold text-emerald-700">Rp {{ row.total_terbayar|intcomma }}</td>
-                                <td class="px-4 py-4 text-right font-semibold {% if row.sisa > 0 %}text-amber-700{% else %}text-slate-700{% endif %}">Rp {{ row.sisa|intcomma }}</td>
-                                <td class="px-4 py-4">
-                                    <span class="rounded-full px-3 py-1 text-xs font-bold {% if row.status == 'Lunas' %}bg-emerald-100 text-emerald-800{% elif row.status == 'Cicilan' %}bg-amber-100 text-amber-800{% else %}bg-slate-100 text-slate-700{% endif %}">{{ row.status }}</span>
-                                </td>
-                            </tr>
-                        {% empty %}
-                            <tr><td colspan="5" class="px-4 py-10 text-center text-slate-500">Belum ada tagihan untuk semester ini.</td></tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </section>
-
-        <section id="riwayat" class="scroll-mt-24 rounded-[1.6rem] border border-slate-200 bg-white p-4 shadow-sm sm:rounded-3xl sm:p-7">
-            <div class="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400 sm:text-xs">Riwayat</div>
-            <h2 class="mt-1 text-lg font-bold text-slate-900 sm:mt-2 sm:text-xl">Pembayaran Terbaru</h2>
-            <div class="mt-3 divide-y divide-slate-100 sm:mt-5">
-                {% for pembayaran in pembayaran_items %}
-                    <div class="flex items-center justify-between gap-3 py-4">
-                        <div class="min-w-0">
-                            <div class="break-words text-sm font-semibold text-slate-900">{{ pembayaran.tagihan.jenis.nama }}{% if pembayaran.tagihan.periode %} · {{ pembayaran.tagihan.periode }}{% endif %}</div>
-                            <div class="mt-1 text-xs text-slate-500">{{ pembayaran.tanggal_bayar|date:"d M Y, H:i" }}</div>
-                            <div class="mt-1 text-[11px] text-slate-400">{{ pembayaran.metode|default:"Metode tidak dicatat" }}{% if pembayaran.transaksi and pembayaran.transaksi.kode_transaksi %} · {{ pembayaran.transaksi.kode_transaksi }}{% endif %}</div>
-                        </div>
-                        <div class="shrink-0 text-right">
-                            <div class="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Dibayar</div>
-                            <div class="mt-1 text-sm font-bold text-emerald-700">Rp {{ pembayaran.jumlah_bayar|intcomma }}</div>
                         </div>
                     </div>
-                {% empty %}
-                    <div class="rounded-2xl border border-dashed border-slate-300 px-4 py-8 text-center text-sm text-slate-500">Belum ada pembayaran pada semester ini.</div>
-                {% endfor %}
-            </div>
-        </section>
-    </main>
-
-    <nav aria-label="Navigasi utama" class="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-2 pt-2 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur sm:hidden" style="padding-bottom: max(0.5rem, env(safe-area-inset-bottom));">
-        <div class="mx-auto grid max-w-lg grid-cols-3">
-            <a href="{% url 'student_dashboard' %}" aria-current="page" class="flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-emerald-700">
-                <svg aria-hidden="true" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M4 5.5A1.5 1.5 0 0 1 5.5 4H20v15H5.5A1.5 1.5 0 0 0 4 20.5v-15Z"/><path stroke-linecap="round" stroke-linejoin="round" d="M4 17.5A1.5 1.5 0 0 1 5.5 16H20M8 8h8M8 11h6"/></svg>
-                <span class="text-[10px] font-bold">Tagihan</span>
-            </a>
-            <a href="#riwayat" class="flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-slate-500 hover:bg-slate-50">
-                <svg aria-hidden="true" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l2.5 1.5M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"/></svg>
-                <span class="text-[10px] font-semibold">Riwayat</span>
-            </a>
-            <a href="{% url 'student_profile' %}" class="flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-slate-500 hover:bg-slate-50">
-                <svg aria-hidden="true" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M20 21a8 8 0 0 0-16 0M12 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10Z"/></svg>
-                <span class="text-[10px] font-semibold">Profil</span>
-            </a>
+                {% endif %}
+            {% endfor %}
         </div>
-    </nav>
-</body>
-</html>
+        <p id="no-upcoming-bills" class="mt-3 text-xs text-slate-600" hidden>Tidak ada tagihan belum lunas yang jatuh tempo dalam 7 hari ke depan.</p>
+        <noscript><p class="mt-3 text-xs text-slate-600">Aktifkan JavaScript agar pengingat jatuh tempo dapat difilter otomatis.</p></noscript>
+    </section>
+
+    <section id="riwayat" class="scroll-mt-24 rounded-[1.6rem] border border-slate-200 bg-white p-4 shadow-sm sm:rounded-[1.8rem] sm:p-7">
+        <div class="flex items-end justify-between gap-3">
+            <div>
+                <div class="text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-700 sm:text-xs">Aktivitas</div>
+                <h2 class="mt-1 text-lg font-black text-slate-900 sm:mt-2 sm:text-xl">Pembayaran Terbaru</h2>
+            </div>
+            <span class="rounded-full bg-slate-100 px-3 py-1.5 text-[10px] font-semibold text-slate-600">{{ pembayaran_items|length }} transaksi</span>
+        </div>
+        <div class="mt-3 divide-y divide-slate-100">
+            {% for pembayaran in pembayaran_items %}
+                <article class="flex items-center justify-between gap-3 py-4">
+                    <div class="min-w-0">
+                        <h3 class="break-words text-sm font-bold text-slate-900">{{ pembayaran.tagihan.jenis.nama }}{% if pembayaran.tagihan.periode %} · {{ pembayaran.tagihan.periode }}{% endif %}</h3>
+                        <p class="mt-1 text-xs text-slate-500">{{ pembayaran.tanggal_bayar|date:"d M Y, H:i" }}</p>
+                        <p class="mt-1 text-[11px] text-slate-400">{{ pembayaran.metode|default:"Metode tidak dicatat" }}{% if pembayaran.transaksi and pembayaran.transaksi.kode_transaksi %} · {{ pembayaran.transaksi.kode_transaksi }}{% endif %}</p>
+                        <span class="mt-2 inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-800">Tercatat</span>
+                    </div>
+                    <div class="shrink-0 text-right">
+                        <div class="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Dibayar</div>
+                        <div class="mt-1 text-sm font-black text-emerald-800">Rp {{ pembayaran.jumlah_bayar|intcomma }}</div>
+                    </div>
+                </article>
+            {% empty %}
+                <div class="rounded-2xl border border-dashed border-slate-300 px-4 py-8 text-center">
+                    <p class="text-sm font-semibold text-slate-700">Belum ada pembayaran</p>
+                    <p class="mt-1 text-xs text-slate-500">Riwayat transaksi akan muncul setelah pembayaran dicatat bendahara.</p>
+                </div>
+            {% endfor %}
+        </div>
+    </section>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    (function () {
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const daysAhead = 7;
+        const upcomingItems = Array.from(document.querySelectorAll('.upcoming-bill-item'));
+        let visibleCount = 0;
+
+        upcomingItems.forEach((item) => {
+            const dueDate = new Date(`${item.dataset.dueDate}T00:00:00`);
+            if (Number.isNaN(dueDate.getTime())) {
+                return;
+            }
+
+            const daysUntilDue = Math.floor((dueDate - today) / 86400000);
+            if (daysUntilDue >= 0 && daysUntilDue <= daysAhead) {
+                item.classList.remove('hidden');
+                visibleCount += 1;
+            }
+        });
+
+        const emptyMessage = document.getElementById('no-upcoming-bills');
+        if (emptyMessage && visibleCount === 0) {
+            emptyMessage.hidden = false;
+        }
+    })();
+</script>
+{% endblock %}

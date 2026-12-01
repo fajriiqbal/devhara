@@ -1,9 +1,12 @@
-from datetime import date
+from datetime import date, timedelta
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
+from django.template.loader import render_to_string
 from django.test import TestCase
+from django.test import RequestFactory
 from django.urls import reverse
+from django.utils.timezone import localdate
 
 from bendahara.models import (
     JenisPembayaran,
@@ -96,6 +99,40 @@ class StudentPortalTests(TestCase):
         self.assertTrue(self.siswa.user.check_password(new_password))
         self.assertEqual(self.client.get(reverse('student_dashboard')).status_code, 200)
 
+    def test_dashboard_uses_student_layout_and_displays_due_date(self):
+        tagihan = Tagihan.objects.get(siswa=self.siswa)
+        tagihan.jatuh_tempo = localdate() + timedelta(days=3)
+        tagihan.save(update_fields=['jatuh_tempo'])
+        self.client.force_login(self.siswa.user)
+
+        response = self.client.get(reverse('student_dashboard'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'student-bottom-nav')
+        self.assertContains(response, 'Mendekati jatuh tempo')
+        self.assertContains(response, 'Lihat rincian lengkap')
+        self.assertContains(response, 'Tercatat')
+        self.assertContains(response, f'data-due-date="{tagihan.jatuh_tempo.isoformat()}"')
+
+    def test_profile_uses_student_layout_and_keeps_logout_available(self):
+        self.client.force_login(self.siswa.user)
+
+        response = self.client.get(reverse('student_profile'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'student-bottom-nav')
+        self.assertContains(response, 'Simpan Perubahan')
+        self.assertContains(response, reverse('student_logout'))
+        self.assertContains(response, 'student-portal.css')
+
+    def test_logout_ends_student_session(self):
+        self.client.force_login(self.siswa.user)
+
+        response = self.client.post(reverse('student_logout'))
+
+        self.assertRedirects(response, reverse('student_login'))
+        self.assertNotIn('_auth_user_id', self.client.session)
+
     def test_password_change_requires_current_password(self):
         self.client.force_login(self.siswa.user)
         response = self.client.post(reverse('student_profile'), {
@@ -149,6 +186,19 @@ class StudentPortalTests(TestCase):
         self.siswa.user.refresh_from_db()
         self.assertEqual(self.siswa.user.username, 'PORTAL-004')
         self.assertTrue(self.siswa.user.check_password('Custom!Password2026'))
+
+
+class StudentBaseTemplateTests(TestCase):
+    def test_student_layout_renders_existing_student_navigation_routes(self):
+        request = RequestFactory().get('/siswa/')
+        html = render_to_string('core/student_base.html', {}, request=request)
+
+        self.assertIn('Navigasi utama siswa', html)
+        self.assertIn('/siswa/#beranda', html)
+        self.assertIn('/siswa/#tagihan', html)
+        self.assertIn('/siswa/#riwayat', html)
+        self.assertIn('/siswa/profil/', html)
+        self.assertIn('/siswa/logout/', html)
 
 
 class MonitoringBendaharaTests(TestCase):

@@ -1,0 +1,100 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#087443">
+    <meta name="description" content="Portal keuangan siswa MTs Sunan Kalijaga Tulung">
+    <title>{% block title %}Portal Siswa{% endblock %} - MTs Sunan Kalijaga Tulung</title>
+    <link rel="icon" type="image/svg+xml" href="{% static 'favicon.svg' %}">
+    <link rel="stylesheet" href="{% static 'core/css/student-portal.css' %}">
+    <script src="https://cdn.tailwindcss.com"></script>
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="student-app">
+    <header class="student-topbar">
+        <div class="student-topbar-inner">
+            <a href="{% url 'student_dashboard' %}#beranda" class="student-brand" aria-label="Beranda Portal Siswa">
+                <span class="student-brand-mark" aria-hidden="true">SK</span>
+                <span class="student-brand-copy">
+                    <span class="student-brand-name">MTs Sunan Kalijaga</span>
+                    <span class="student-brand-caption">Portal Keuangan Siswa</span>
+                </span>
+            </a>
+            <nav class="student-desktop-nav" aria-label="Navigasi siswa">
+                <a href="{% url 'student_dashboard' %}#beranda" data-student-nav="home">Beranda</a>
+                <a href="{% url 'student_dashboard' %}#tagihan" data-student-nav="bills">Tagihan</a>
+                <a href="{% url 'student_dashboard' %}#riwayat" data-student-nav="history">Riwayat</a>
+                <a href="{% url 'student_profile' %}" data-student-nav="profile">Profil</a>
+            </nav>
+            <form method="post" action="{% url 'student_logout' %}" class="student-desktop-logout">
+                {% csrf_token %}
+                <button type="submit" class="student-logout-button">Keluar</button>
+            </form>
+        </div>
+    </header>
+
+    <main class="student-main">
+        {% if messages %}
+            <div class="student-messages" role="status" aria-live="polite">
+                {% for message in messages %}
+                    <div class="student-message student-message-{{ message.tags|default:'info' }}">{{ message }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
+        {% block content %}{% endblock %}
+    </main>
+
+    <nav class="student-bottom-nav" aria-label="Navigasi utama siswa">
+        <a href="{% url 'student_dashboard' %}#beranda" data-student-nav="home">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2h-4v-7H9v7H5a2 2 0 0 1-2-2z"/></svg>
+            <span>Beranda</span>
+        </a>
+        <a href="{% url 'student_dashboard' %}#tagihan" data-student-nav="bills">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 4h14v16l-3-2-4 2-4-2-3 2z"/><path d="M9 9h6M9 13h6"/></svg>
+            <span>Tagihan</span>
+        </a>
+        <a href="{% url 'student_dashboard' %}#riwayat" data-student-nav="history">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 2.64-6.36L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>
+            <span>Riwayat</span>
+        </a>
+        <a href="{% url 'student_profile' %}" data-student-nav="profile">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+            <span>Profil</span>
+        </a>
+    </nav>
+
+    <script>
+        (function () {
+            const links = Array.from(document.querySelectorAll('[data-student-nav]'));
+            const activateLink = (name) => {
+                links.forEach((link) => {
+                    const active = link.dataset.studentNav === name;
+                    link.classList.toggle('is-active', active);
+                    if (active) {
+                        link.setAttribute('aria-current', 'page');
+                    } else {
+                        link.removeAttribute('aria-current');
+                    }
+                });
+            };
+            const syncActiveLink = () => {
+                const hash = window.location.hash;
+                if (window.location.pathname.endsWith('/siswa/profil/')) {
+                    activateLink('profile');
+                } else if (hash === '#riwayat') {
+                    activateLink('history');
+                } else if (hash === '#tagihan') {
+                    activateLink('bills');
+                } else {
+                    activateLink('home');
+                }
+            };
+            window.addEventListener('hashchange', syncActiveLink);
+            syncActiveLink();
+        })();
+    </script>
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>

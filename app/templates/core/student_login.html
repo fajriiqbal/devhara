@@ -3,16 +3,17 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#0f172a">
-    <title>Login Siswa - MTs Sunan Kalijaga</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#087443">
+    <title>Login Siswa - MTs Sunan Kalijaga Tulung</title>
     <link rel="icon" type="image/svg+xml" href="{% static 'favicon.svg' %}">
+    <link rel="stylesheet" href="{% static 'core/css/student-portal.css' %}">
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body class="min-h-screen bg-slate-950 text-slate-900">
+<body class="min-h-[100svh] bg-[#f7faf8] text-[#172b22]">
     <main class="grid min-h-[100svh] lg:grid-cols-[1fr_0.85fr]">
-        <section class="relative hidden overflow-hidden bg-[radial-gradient(circle_at_top_left,rgba(16,185,129,0.28),transparent_38%),linear-gradient(145deg,#0f172a,#064e3b)] p-12 text-white lg:flex lg:flex-col lg:justify-between">
-            <a href="{% url 'home' %}" class="text-sm font-semibold text-emerald-100 hover:text-white">MTs Sunan Kalijaga</a>
+        <section class="relative hidden overflow-hidden bg-[radial-gradient(circle_at_top_left,rgba(134,239,172,0.2),transparent_38%),linear-gradient(145deg,#065b36,#087443)] p-12 text-white lg:flex lg:flex-col lg:justify-between">
+            <a href="{% url 'home' %}" class="text-sm font-semibold text-emerald-100 hover:text-white">MTs Sunan Kalijaga Tulung</a>
             <div class="max-w-xl">
                 <div class="text-xs font-bold uppercase tracking-[0.24em] text-emerald-200">Portal Siswa</div>
                 <h1 class="mt-5 text-5xl font-black leading-tight">Pantau tagihan dengan mudah.</h1>
@@ -22,10 +23,10 @@
         </section>
 
         <section class="flex items-center justify-center px-4 py-6 sm:px-6 sm:py-12">
-            <div class="w-full max-w-md rounded-[1.7rem] border border-slate-200 bg-white p-5 shadow-2xl sm:rounded-[2rem] sm:p-9">
-                <a href="{% url 'home' %}" class="inline-flex min-h-10 items-center text-sm font-semibold text-emerald-700 lg:hidden">Kembali ke beranda</a>
-                <div class="mt-3 inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-700 sm:text-xs">
-                    <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
+            <div class="w-full max-w-md rounded-[1.7rem] border border-[#e2eae5] bg-white p-5 shadow-[0_20px_60px_rgba(23,43,34,0.12)] sm:rounded-[2rem] sm:p-9">
+                <a href="{% url 'home' %}" class="inline-flex min-h-10 items-center text-sm font-semibold text-[#087443] lg:hidden">Kembali ke beranda</a>
+                <div class="mt-3 inline-flex items-center gap-2 rounded-full bg-[#e8f5ec] px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-[#065b36] sm:text-xs">
+                    <span class="h-2 w-2 rounded-full bg-[#16a34a]"></span>
                     Portal Siswa
                 </div>
                 <h2 class="mt-4 text-2xl font-black tracking-tight sm:text-3xl">Masuk akun siswa</h2>
@@ -34,7 +35,7 @@
                 {% if messages %}
                     <div class="mt-5 space-y-2">
                         {% for message in messages %}
-                            <div class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">{{ message }}</div>
+                            <div class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">{{ message }}</div>
                         {% endfor %}
                     </div>
                 {% endif %}
@@ -63,7 +64,7 @@
     <style>
         input {
             width: 100%;
-            border: 1px solid #cbd5e1;
+            border: 1px solid #d5e0d9;
             border-radius: 0.75rem;
             min-height: 3rem;
             padding: 0.8rem 1rem;
@@ -71,8 +72,8 @@
             font-size: 16px;
         }
         input:focus {
-            border-color: #059669;
-            box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.14);
+            border-color: #087443;
+            box-shadow: 0 0 0 3px rgba(8, 116, 67, 0.14);
         }
     </style>
 </body>

@@ -1,110 +1,101 @@
-{% load static %}
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#0f172a">
-    <title>Profil Siswa - Portal Siswa</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-</head>
-<body class="min-h-screen bg-slate-50 pb-24 text-slate-800 sm:pb-0">
-    <header class="sticky top-0 z-30 border-b border-white/10 bg-slate-950 text-white shadow-lg shadow-slate-950/10">
-        <div class="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
-            <div>
-                <a href="{% url 'home' %}" class="text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-300 sm:text-xs">MTs Sunan Kalijaga</a>
-                <h1 class="mt-1 text-lg font-black sm:text-xl">Profil Saya</h1>
-            </div>
-            <nav class="hidden items-center gap-2 text-sm sm:flex">
-                <a href="{% url 'student_dashboard' %}" class="rounded-xl px-4 py-2.5 font-semibold text-slate-300 hover:bg-white/10 hover:text-white">Tagihan</a>
-                <a href="{% url 'student_profile' %}" aria-current="page" class="rounded-xl bg-white/10 px-4 py-2.5 font-semibold">Profil</a>
-                <form method="post" action="{% url 'student_logout' %}">
-                    {% csrf_token %}
-                    <button type="submit" class="rounded-xl border border-white/15 px-4 py-2.5 font-semibold text-slate-200 hover:bg-white/10">Keluar</button>
-                </form>
-            </nav>
-            <div class="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-400/15 text-sm font-bold text-emerald-200 sm:hidden">
+{% extends 'core/student_base.html' %}
+
+{% block title %}Profil Saya{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-3xl space-y-5 sm:space-y-6">
+    <section class="overflow-hidden rounded-[1.7rem] bg-[radial-gradient(circle_at_100%_0,rgba(134,239,172,0.2),transparent_38%),linear-gradient(135deg,#065b36,#087443)] p-5 text-white shadow-[0_18px_42px_rgba(6,91,54,0.16)] sm:rounded-[2rem] sm:p-8">
+        <div class="flex items-center gap-4">
+            <div role="img" class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-white/15 bg-white/10 text-xl font-black text-white sm:h-16 sm:w-16 sm:text-2xl" aria-label="Inisial {{ siswa.nama }}">
                 {{ siswa.nama|first|upper }}
             </div>
-        </div>
-    </header>
-
-    <main class="mx-auto max-w-5xl space-y-5 px-4 py-5 sm:space-y-6 sm:px-6 sm:py-8 lg:px-8">
-        {% if messages %}
-            {% for message in messages %}
-                <div class="rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-sm text-emerald-800">{{ message }}</div>
-            {% endfor %}
-        {% endif %}
-
-        <section class="overflow-hidden rounded-[1.7rem] bg-[radial-gradient(circle_at_top_right,rgba(16,185,129,0.22),transparent_38%),linear-gradient(135deg,#0f172a,#1e293b)] p-5 text-white shadow-lg sm:rounded-[2rem] sm:p-8">
-            <div class="flex items-center gap-4">
-                <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-emerald-400/15 text-xl font-black text-emerald-200">{{ siswa.nama|first|upper }}</div>
-                <div class="min-w-0">
-                    <div class="text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-300 sm:text-xs">Profil Siswa</div>
-                    <h2 class="mt-1 break-words text-xl font-black sm:text-2xl">{{ siswa.nama }}</h2>
-                    <p class="mt-1 text-sm text-slate-300">Kelas {{ siswa.kelas }}</p>
-                </div>
+            <div class="min-w-0">
+                <div class="text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-100 sm:text-xs">Profil Siswa</div>
+                <h1 class="mt-1 break-words text-xl font-black sm:text-2xl">{{ siswa.nama }}</h1>
+                <p class="mt-1 text-sm text-emerald-50">Kelas {{ siswa.kelas }}</p>
             </div>
-            <dl class="mt-5 grid grid-cols-2 gap-3">
-                <div class="rounded-2xl border border-white/10 bg-white/5 p-3 sm:p-4"><dt class="text-[10px] font-semibold uppercase tracking-wide text-slate-400">NIS / Username</dt><dd class="mt-1 break-all text-sm font-bold text-white">{{ siswa.nis }}</dd></div>
-                <div class="rounded-2xl border border-white/10 bg-white/5 p-3 sm:p-4"><dt class="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Pondok</dt><dd class="mt-1 break-words text-sm font-bold text-white">{{ siswa.pondok|default:"-" }}</dd></div>
-            </dl>
-        </section>
+        </div>
+        <dl class="mt-5 grid grid-cols-2 gap-3">
+            <div class="rounded-2xl border border-white/10 bg-white/5 p-3 sm:p-4">
+                <dt class="text-[10px] font-semibold uppercase tracking-wide text-emerald-100">NIS / Username</dt>
+                <dd class="mt-1 break-all text-sm font-bold text-white">{{ siswa.nis }}</dd>
+            </div>
+            <div class="rounded-2xl border border-white/10 bg-white/5 p-3 sm:p-4">
+                <dt class="text-[10px] font-semibold uppercase tracking-wide text-emerald-100">Pondok</dt>
+                <dd class="mt-1 break-words text-sm font-bold text-white">{{ siswa.pondok|default:"-" }}</dd>
+            </div>
+        </dl>
+        <div class="mt-4 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-2 text-xs font-semibold text-emerald-50">
+            <span class="h-2 w-2 rounded-full bg-emerald-300"></span>
+            Akun aktif
+        </div>
+    </section>
 
-        <section class="rounded-[1.6rem] border border-slate-200 bg-white p-5 shadow-sm sm:rounded-3xl sm:p-8">
-            <div class="text-xs font-bold uppercase tracking-[0.2em] text-slate-400">Keamanan Akun</div>
-            <h2 class="mt-2 text-lg font-bold text-slate-900 sm:text-xl">Ganti kata sandi</h2>
-            <p class="mt-2 text-sm leading-6 text-slate-500">Centang pilihan di bawah jika ingin mengganti kata sandi. Jika tidak dicentang, kata sandi tidak akan diubah.</p>
+    <section class="rounded-[1.6rem] border border-slate-200 bg-white p-5 shadow-sm sm:rounded-[1.8rem] sm:p-7">
+        <div class="flex items-start gap-3">
+            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-800" aria-hidden="true">
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="10" width="16" height="11" rx="2"/><path stroke-linecap="round" stroke-linejoin="round" d="M8 10V7a4 4 0 1 1 8 0v3M12 14v3"/></svg>
+            </span>
+            <div>
+                <div class="text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-700 sm:text-xs">Keamanan Akun</div>
+                <h2 class="mt-1 text-lg font-black text-slate-900 sm:text-xl">Kata sandi</h2>
+                <p class="mt-1 text-xs leading-5 text-slate-500 sm:text-sm">Penggantian bersifat opsional. Jika tidak dipilih, kata sandi Anda tetap seperti saat ini.</p>
+            </div>
+        </div>
 
-            <form method="post" class="mt-6 space-y-5">
-                {% csrf_token %}
-                {% if form.non_field_errors %}
-                    <div class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{{ form.non_field_errors|striptags }}</div>
+        <form method="post" class="student-profile-form mt-5 space-y-4 sm:mt-6 sm:space-y-5">
+            {% csrf_token %}
+            {% if form.non_field_errors %}
+                <div class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{{ form.non_field_errors|striptags }}</div>
+            {% endif %}
+
+            <label for="{{ form.change_password.id_for_label }}" class="flex min-h-14 cursor-pointer items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 transition hover:bg-emerald-100/70">
+                {{ form.change_password }}
+                <span>
+                    <span class="block text-sm font-bold text-slate-900">{{ form.change_password.label }}</span>
+                    <span class="mt-1 block text-xs leading-5 text-slate-600">Saat login pertama, kata sandi awal sama dengan NIS. Demi keamanan, sebaiknya diganti.</span>
+                </span>
+            </label>
+            {% if form.change_password.errors %}
+                <p class="text-sm text-rose-600">{{ form.change_password.errors|striptags }}</p>
+            {% endif %}
+
+            {% for field in form %}
+                {% if field.name != 'change_password' %}
+                    <div class="student-password-field">
+                        <label for="{{ field.id_for_label }}" class="mb-2 block text-sm font-semibold text-slate-700">{{ field.label }}</label>
+                        {{ field }}
+                        {% if field.errors %}<p class="mt-2 text-sm text-rose-600">{{ field.errors|striptags }}</p>{% endif %}
+                    </div>
                 {% endif %}
-                <label for="{{ form.change_password.id_for_label }}" class="flex min-h-14 cursor-pointer items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
-                    {{ form.change_password }}
-                    <span>
-                        <span class="block text-sm font-bold text-slate-900">{{ form.change_password.label }}</span>
-                        <span class="mt-1 block text-xs text-slate-600">Untuk login pertama, kata sandi awal sama dengan NIS. Disarankan menggantinya.</span>
-                    </span>
-                </label>
-                {% for field in form %}
-                    {% if field.name != 'change_password' %}
-                        <div class="password-field">
-                            <label for="{{ field.id_for_label }}" class="mb-2 block text-sm font-semibold text-slate-700">{{ field.label }}</label>
-                            {{ field }}
-                            {% if field.errors %}<p class="mt-2 text-sm text-rose-600">{{ field.errors|striptags }}</p>{% endif %}
-                        </div>
-                    {% endif %}
-                {% endfor %}
-                <button type="submit" class="min-h-12 w-full rounded-xl bg-emerald-700 px-5 py-3 font-semibold text-white shadow-sm hover:bg-emerald-800 sm:w-auto">Simpan Perubahan</button>
-            </form>
-        </section>
-    </main>
-    <style>
-        input[type="password"] {
-            width: 100%;
-            border: 1px solid #cbd5e1;
-            border-radius: 0.75rem;
-            min-height: 3rem;
-            padding: 0.8rem 1rem;
-            outline: none;
-            font-size: 16px;
-        }
-        input[type="password"]:focus {
-            border-color: #059669;
-            box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.14);
-        }
-        input[type="checkbox"] {
-            margin-top: 0.2rem;
-            height: 1rem;
-            width: 1rem;
-            accent-color: #047857;
-        }
-    </style>
-    <script>
+            {% endfor %}
+
+            <button type="submit" class="min-h-12 w-full rounded-xl bg-emerald-800 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-900 sm:w-auto">Simpan Perubahan</button>
+        </form>
+    </section>
+
+    <section class="flex flex-col gap-3 rounded-[1.6rem] border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:rounded-[1.8rem] sm:p-6">
+        <div>
+            <h2 class="text-sm font-bold text-slate-900">Selesai menggunakan portal?</h2>
+            <p class="mt-1 text-xs text-slate-500">Keluar untuk mengakhiri sesi dengan aman di perangkat ini.</p>
+        </div>
+        <form method="post" action="{% url 'student_logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="min-h-11 w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-bold text-slate-700 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 sm:w-auto">Keluar dari Akun</button>
+        </form>
+    </section>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    (function () {
         const changePassword = document.getElementById('id_change_password');
-        const passwordFields = document.querySelectorAll('.password-field');
+        const passwordFields = document.querySelectorAll('.student-password-field');
+        if (!changePassword) {
+            return;
+        }
+
         const updatePasswordFields = () => {
             passwordFields.forEach((field) => {
                 field.hidden = !changePassword.checked;
@@ -112,25 +103,6 @@
         };
         changePassword.addEventListener('change', updatePasswordFields);
         updatePasswordFields();
-    </script>
-    <nav aria-label="Navigasi utama" class="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-2 pt-2 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur sm:hidden" style="padding-bottom: max(0.5rem, env(safe-area-inset-bottom));">
-        <div class="mx-auto grid max-w-lg grid-cols-3">
-            <a href="{% url 'student_dashboard' %}" class="flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-slate-500 hover:bg-slate-50">
-                <svg aria-hidden="true" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M4 5.5A1.5 1.5 0 0 1 5.5 4H20v15H5.5A1.5 1.5 0 0 0 4 20.5v-15Z"/><path stroke-linecap="round" stroke-linejoin="round" d="M4 17.5A1.5 1.5 0 0 1 5.5 16H20M8 8h8M8 11h6"/></svg>
-                <span class="text-[10px] font-semibold">Tagihan</span>
-            </a>
-            <a href="{% url 'student_profile' %}" aria-current="page" class="flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-emerald-700">
-                <svg aria-hidden="true" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M20 21a8 8 0 0 0-16 0M12 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10Z"/></svg>
-                <span class="text-[10px] font-bold">Profil</span>
-            </a>
-            <form method="post" action="{% url 'student_logout' %}" class="flex">
-                {% csrf_token %}
-                <button type="submit" class="flex min-h-14 w-full flex-col items-center justify-center gap-1 rounded-xl text-slate-500 hover:bg-slate-50">
-                    <svg aria-hidden="true" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M10 17l5-5-5-5M15 12H3m9-8h6a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/></svg>
-                    <span class="text-[10px] font-semibold">Keluar</span>
-                </button>
-            </form>
-        </div>
-    </nav>
-</body>
-</html>
+    })();
+</script>
+{% endblock %}
