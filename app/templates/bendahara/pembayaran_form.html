@@ -370,10 +370,42 @@
         const totalElement = document.getElementById('payment-total');
         const amountInputs = Array.from(document.querySelectorAll('.payment-amount'));
         const fillButtons = Array.from(document.querySelectorAll('.fill-full'));
+        const studentSelect = document.getElementById('id_siswa');
+        const semesterSelect = document.getElementById('id_semester');
         const parseNumericValue = (value) => {
             const digits = `${value || ''}`.replace(/\D/g, '');
             return digits ? Number.parseInt(digits, 10) : 0;
         };
+
+        function reloadAvailableBills() {
+            const url = new URL(window.location.href);
+            const studentId = studentSelect ? studentSelect.value : '';
+            const semesterId = semesterSelect ? semesterSelect.value : '';
+
+            if (studentId) {
+                url.searchParams.set('siswa', studentId);
+                url.searchParams.set('auto_select', '1');
+            } else {
+                url.searchParams.delete('siswa');
+                url.searchParams.delete('auto_select');
+            }
+
+            if (semesterId) {
+                url.searchParams.set('semester', semesterId);
+            } else {
+                url.searchParams.delete('semester');
+            }
+
+            url.searchParams.delete('tagihan');
+            window.location.assign(url.toString());
+        }
+
+        if (studentSelect) {
+            studentSelect.addEventListener('change', reloadAvailableBills);
+        }
+        if (semesterSelect) {
+            semesterSelect.addEventListener('change', reloadAvailableBills);
+        }
 
         function normalizeAmountInput(input) {
             if (!input) {

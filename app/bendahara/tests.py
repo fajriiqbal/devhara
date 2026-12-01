@@ -17,6 +17,97 @@ from .models import (
 from .views import get_cash_position_summary, get_kas_summary
 
 
+class PembayaranCreateTests(TestCase):
+    def setUp(self):
+        self.semester = Semester.objects.create(
+            nama='Ganjil 2026/2027',
+            tahun_ajaran='2026/2027',
+            semester='Ganjil',
+            tanggal_mulai=date(2026, 7, 1),
+            tanggal_selesai=date(2026, 12, 31),
+            aktif=True,
+        )
+        self.siswa = Siswa.objects.create(
+            nis='BAYAR-001',
+            nama='Siswa Pembayaran',
+            kelas='7A',
+        )
+        self.tagihan_tersisa = Tagihan.objects.create(
+            siswa=self.siswa,
+            jenis=JenisPembayaran.objects.create(
+                nama='SPP Belum Lunas',
+                nominal_default=1000,
+            ),
+            semester=self.semester,
+            nominal=1000,
+        )
+        tagihan_lunas = Tagihan.objects.create(
+            siswa=self.siswa,
+            jenis=JenisPembayaran.objects.create(
+                nama='Seragam Lunas',
+                nominal_default=500,
+            ),
+            semester=self.semester,
+            nominal=500,
+        )
+        Pembayaran.objects.create(tagihan=tagihan_lunas, jumlah_bayar=500)
+
+    def test_selecting_student_renders_only_tagihan_with_remaining_balance(self):
+        response = self.client.get(
+            reverse('bendahara:pembayaran_create'),
+            {
+                'siswa': self.siswa.pk,
+                'semester': self.semester.pk,
+                'auto_select': '1',
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context['selected_siswa'], self.siswa)
+        self.assertFalse(response.context['lock_siswa'])
+        self.assertFalse(response.context['form'].fields['siswa'].widget.is_hidden)
+        rows = [
+            row
+            for group in response.context['pembayaran_groups']
+            for row in group['rows']
+        ]
+        self.assertEqual([row['tagihan'].pk for row in rows], [self.tagihan_tersisa.pk])
+
+    def test_specific_tagihan_links_keep_the_student_selector_locked(self):
+        response = self.client.get(
+            reverse('bendahara:pembayaran_create'),
+            {
+                'siswa': self.siswa.pk,
+                'semester': self.semester.pk,
+                'tagihan': self.tagihan_tersisa.pk,
+                'auto_select': '1',
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.context['lock_siswa'])
+        self.assertTrue(response.context['pembayaran_groups'][0]['rows'][0]['selected'])
+
+    def test_auto_selected_student_can_submit_payment(self):
+        payment_url = (
+            f"{reverse('bendahara:pembayaran_create')}?"
+            f"siswa={self.siswa.pk}&semester={self.semester.pk}&auto_select=1"
+        )
+        response = self.client.post(payment_url, {
+            'siswa': str(self.siswa.pk),
+            'semester': str(self.semester.pk),
+            'metode': 'Tunai',
+            'keterangan': '',
+            f'pilih_tagihan_{self.tagihan_tersisa.pk}': '1',
+            f'jumlah_tagihan_{self.tagihan_tersisa.pk}': '300',
+        })
+
+        self.assertEqual(response.status_code, 302)
+        payment = Pembayaran.objects.get(tagihan=self.tagihan_tersisa)
+        self.assertEqual(payment.jumlah_bayar, 300)
+        self.assertEqual(payment.transaksi.siswa, self.siswa)
+
+
 class PemasukanNonSiswaTests(TestCase):
     def test_page_creates_and_updates_non_student_income(self):
         semester = Semester.objects.create(

@@ -2293,11 +2293,17 @@ def pembayaran_create(request):
     if not semester_id and current_semester:
         semester_id = current_semester.pk
     redirect_siswa_id = request.GET.get('redirect_siswa') or request.POST.get('redirect_siswa')
-    lock_siswa = bool(
+    auto_select = request.GET.get('auto_select') == '1'
+    has_selected_siswa = bool(
         request.GET.get('siswa') or
         request.POST.get('siswa') or
-        request.POST.get('siswa_id') or
-        redirect_siswa_id
+        request.POST.get('siswa_id')
+    )
+    lock_siswa = bool(
+        request.GET.get('tagihan') or
+        request.POST.get('tagihan_id') or
+        redirect_siswa_id or
+        (has_selected_siswa and not auto_select)
     )
 
     selected_siswa = Siswa.objects.filter(pk=siswa_id).first() if siswa_id else None
