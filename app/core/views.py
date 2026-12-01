@@ -1,8 +1,16 @@
+import logging
 from functools import wraps
 
 from django.contrib import messages
-from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
+from django.contrib.auth import (
+    authenticate,
+    get_user_model,
+    login,
+    logout,
+    update_session_auth_hash,
+)
 from django.contrib.auth.decorators import login_required
+from django.db import transaction
 from django.db.models import Prefetch, Sum
 from django.db.models.functions import Coalesce
 from django.shortcuts import get_object_or_404, redirect, render
@@ -20,6 +28,9 @@ from bendahara.models import (
     Tagihan,
 )
 from .forms import StudentLoginForm, StudentProfileForm
+
+
+logger = logging.getLogger(__name__)
 
 
 def student_required(view_func):
@@ -44,6 +55,32 @@ def home(request):
     })
 
 
+def _provision_missing_student_account(request, nis, password):
+    if password != nis:
+        return None
+
+    with transaction.atomic():
+        siswa = (
+            Siswa.objects.select_for_update()
+            .filter(nis=nis, aktif=True, user__isnull=True)
+            .first()
+        )
+        if siswa is None:
+            return None
+
+        User = get_user_model()
+        if User.objects.filter(username=nis).exists():
+            logger.warning(
+                'Cannot provision student account for Siswa #%s: username is already in use.',
+                siswa.pk,
+            )
+            return None
+
+        siswa.save()
+
+    return authenticate(request, username=nis, password=password)
+
+
 def student_login(request):
     if request.user.is_authenticated and Siswa.objects.filter(
         user=request.user,
@@ -53,11 +90,15 @@ def student_login(request):
 
     form = StudentLoginForm(request.POST or None)
     if request.method == 'POST' and form.is_valid():
+        nis = form.cleaned_data['username']
+        password = form.cleaned_data['password']
         user = authenticate(
             request,
-            username=form.cleaned_data['username'],
-            password=form.cleaned_data['password'],
+            username=nis,
+            password=password,
         )
+        if user is None:
+            user = _provision_missing_student_account(request, nis, password)
         if user and Siswa.objects.filter(user=user, aktif=True).exists():
             login(request, user)
             return redirect('student_dashboard')

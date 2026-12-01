@@ -1,4 +1,5 @@
 {% load static %}
+{% get_static_prefix as student_static_prefix %}
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -8,7 +9,7 @@
     <meta name="description" content="Portal keuangan siswa MTs Sunan Kalijaga Tulung">
     <title>{% block title %}Portal Siswa{% endblock %} - MTs Sunan Kalijaga Tulung</title>
     <link rel="icon" type="image/svg+xml" href="{% static 'favicon.svg' %}">
-    <link rel="stylesheet" href="{% static 'core/css/student-portal.css' %}">
+    <link rel="stylesheet" href="{{ student_static_prefix }}core/css/student-portal.css">
     <script src="https://cdn.tailwindcss.com"></script>
     {% block extra_head %}{% endblock %}
 </head>

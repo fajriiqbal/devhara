@@ -44,6 +44,14 @@ class StudentPortalTests(TestCase):
         )
         Pembayaran.objects.create(tagihan=tagihan, jumlah_bayar=250)
 
+    def test_home_student_portal_button_opens_login(self):
+        login_url = reverse('student_login')
+        response = self.client.get(reverse('home'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, f'href="{login_url}"')
+        self.assertEqual(self.client.get(login_url).status_code, 200)
+
     def test_siswa_account_uses_nis_credentials_and_sees_only_own_bills(self):
         other_siswa = Siswa.objects.create(
             nis='PORTAL-002',
@@ -73,6 +81,71 @@ class StudentPortalTests(TestCase):
         self.assertEqual(response.context['total_tagihan'], 1000)
         self.assertEqual(response.context['total_terbayar'], 250)
         self.assertEqual(response.context['total_sisa'], 750)
+
+    def test_unlinked_student_can_provision_account_with_initial_nis_password(self):
+        student_user = self.siswa.user
+        Siswa.objects.filter(pk=self.siswa.pk).update(user=None)
+        student_user.delete()
+
+        response = self.client.post(reverse('student_login'), {
+            'username': self.siswa.nis,
+            'password': self.siswa.nis,
+        })
+
+        self.assertRedirects(response, reverse('student_dashboard'))
+        self.siswa.refresh_from_db()
+        self.assertIsNotNone(self.siswa.user_id)
+        self.assertTrue(self.siswa.user.check_password(self.siswa.nis))
+
+    def test_unlinked_student_is_not_provisioned_with_wrong_password(self):
+        student_user = self.siswa.user
+        Siswa.objects.filter(pk=self.siswa.pk).update(user=None)
+        student_user.delete()
+
+        response = self.client.post(reverse('student_login'), {
+            'username': self.siswa.nis,
+            'password': 'not-the-nis',
+        })
+
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(get_user_model().objects.filter(username=self.siswa.nis).exists())
+        self.siswa.refresh_from_db()
+        self.assertIsNone(self.siswa.user_id)
+
+    def test_inactive_unlinked_student_cannot_provision_an_account(self):
+        student_user = self.siswa.user
+        Siswa.objects.filter(pk=self.siswa.pk).update(user=None, aktif=False)
+        student_user.delete()
+
+        response = self.client.post(reverse('student_login'), {
+            'username': self.siswa.nis,
+            'password': self.siswa.nis,
+        })
+
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(get_user_model().objects.filter(username=self.siswa.nis).exists())
+        self.siswa.refresh_from_db()
+        self.assertIsNone(self.siswa.user_id)
+
+    def test_unlinked_student_does_not_claim_an_existing_username(self):
+        student_user = self.siswa.user
+        Siswa.objects.filter(pk=self.siswa.pk).update(user=None)
+        student_user.delete()
+        existing_user = get_user_model().objects.create_user(
+            username=self.siswa.nis,
+            password=self.siswa.nis,
+        )
+
+        response = self.client.post(reverse('student_login'), {
+            'username': self.siswa.nis,
+            'password': self.siswa.nis,
+        })
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn('_auth_user_id', self.client.session)
+        self.siswa.refresh_from_db()
+        self.assertIsNone(self.siswa.user_id)
+        self.assertFalse(Siswa.objects.filter(user=existing_user).exists())
 
     def test_profile_can_leave_password_unchanged_or_change_it(self):
         profile_url = reverse('student_profile')

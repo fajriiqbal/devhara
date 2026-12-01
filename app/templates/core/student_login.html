@@ -1,4 +1,5 @@
 {% load static %}
+{% get_static_prefix as student_static_prefix %}
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -7,7 +8,7 @@
     <meta name="theme-color" content="#087443">
     <title>Login Siswa - MTs Sunan Kalijaga Tulung</title>
     <link rel="icon" type="image/svg+xml" href="{% static 'favicon.svg' %}">
-    <link rel="stylesheet" href="{% static 'core/css/student-portal.css' %}">
+    <link rel="stylesheet" href="{{ student_static_prefix }}core/css/student-portal.css">
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="min-h-[100svh] bg-[#f7faf8] text-[#172b22]">
