@@ -728,7 +728,7 @@
                 input.addEventListener('input', (event) => {
                     renderOptions(event.target.value);
                 });
-            });
+            }); 
 
             const stripNonDigits = (value) => `${value || ''}`.replace(/\D/g, '');
             const formatCurrencyInput = (value) => {
