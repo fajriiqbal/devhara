@@ -1,4 +1,5 @@
 from django import forms
+from django.contrib.auth import get_user_model
 from itertools import zip_longest
 
 from .models import (
@@ -37,6 +38,25 @@ class SiswaForm(forms.ModelForm):
     class Meta:
         model = Siswa
         fields = ['nis', 'nama', 'kelas', 'pondok', 'aktif']
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['nis'].label = 'NIS / Username Awal'
+        self.fields['nis'].help_text = (
+            'Akun portal siswa dibuat otomatis dengan username NIS dan kata sandi awal yang sama.'
+        )
+
+    def clean_nis(self):
+        nis = self.cleaned_data['nis']
+        User = get_user_model()
+        users = User.objects.filter(username=nis)
+        if self.instance.user_id:
+            users = users.exclude(pk=self.instance.user_id)
+        if users.exists():
+            raise forms.ValidationError(
+                'NIS ini sudah digunakan sebagai username akun lain.'
+            )
+        return nis
 
 
 class JenisPembayaranForm(forms.ModelForm):

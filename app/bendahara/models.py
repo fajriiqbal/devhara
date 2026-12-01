@@ -1,6 +1,10 @@
 import re
 
+from django.conf import settings
+from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
 from django.db import models
+from django.db import transaction
 from django.db.models import Q, Sum
 from django.db.models.functions import Coalesce
 from django.utils import timezone
@@ -29,11 +33,59 @@ class Semester(models.Model):
 
 
 class Siswa(models.Model):
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='siswa_profile',
+        blank=True,
+        null=True,
+    )
     nis = models.CharField(max_length=30, unique=True)
     nama = models.CharField(max_length=120)
     kelas = models.CharField(max_length=30)
     pondok = models.CharField(max_length=100, blank=True, default='')
     aktif = models.BooleanField(default=True)
+
+    def save(self, *args, **kwargs):
+        User = get_user_model()
+        with transaction.atomic():
+            if self.user_id:
+                user = self.user
+                password_was_initial = user.check_password(user.username)
+                password_updated = False
+                if user.username != self.nis:
+                    username_exists = User.objects.exclude(pk=user.pk).filter(
+                        username=self.nis,
+                    ).exists()
+                    if username_exists:
+                        raise ValidationError({
+                            'nis': 'NIS ini sudah digunakan sebagai username akun lain.',
+                        })
+                    user.username = self.nis
+                    if password_was_initial:
+                        user.set_password(self.nis)
+                        password_updated = True
+                user.is_active = self.aktif
+                update_fields = ['username', 'is_active']
+                if password_updated:
+                    update_fields.append('password')
+                user.save(update_fields=update_fields)
+                return super().save(*args, **kwargs)
+
+            if User.objects.filter(username=self.nis).exists():
+                raise ValidationError({
+                    'nis': 'NIS ini sudah digunakan sebagai username akun lain.',
+                })
+
+            result = super().save(*args, **kwargs)
+            user = User.objects.create_user(
+                username=self.nis,
+                password=self.nis,
+                is_active=self.aktif,
+            )
+            self.user = user
+            super().save(update_fields=['user'])
+            return result
 
     @property
     def tingkat_kelas(self):

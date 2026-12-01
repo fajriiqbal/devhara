@@ -1,7 +1,13 @@
-from django.shortcuts import render
+from functools import wraps
+
+from django.contrib import messages
+from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
+from django.contrib.auth.decorators import login_required
 from django.db.models import Prefetch, Sum
 from django.db.models.functions import Coalesce
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.timezone import localdate
+from django.views.decorators.http import require_POST
 
 from bendahara.models import (
     JenisPembayaran,
@@ -13,11 +19,131 @@ from bendahara.models import (
     Siswa,
     Tagihan,
 )
+from .forms import StudentLoginForm, StudentProfileForm
+
+
+def student_required(view_func):
+    @wraps(view_func)
+    @login_required(login_url='student_login')
+    def wrapped(request, *args, **kwargs):
+        siswa = Siswa.objects.filter(user=request.user, aktif=True).first()
+        if siswa is None:
+            logout(request)
+            messages.error(request, 'Akun ini tidak memiliki akses ke portal siswa.')
+            return redirect('student_login')
+        request.student_profile = siswa
+        return view_func(request, *args, **kwargs)
+
+    return wrapped
+
 
 def home(request):
     semester_aktif = Semester.objects.filter(aktif=True).first()
     return render(request, 'core/home.html', {
         'semester_aktif': semester_aktif,
+    })
+
+
+def student_login(request):
+    if request.user.is_authenticated and Siswa.objects.filter(
+        user=request.user,
+        aktif=True,
+    ).exists():
+        return redirect('student_dashboard')
+
+    form = StudentLoginForm(request.POST or None)
+    if request.method == 'POST' and form.is_valid():
+        user = authenticate(
+            request,
+            username=form.cleaned_data['username'],
+            password=form.cleaned_data['password'],
+        )
+        if user and Siswa.objects.filter(user=user, aktif=True).exists():
+            login(request, user)
+            return redirect('student_dashboard')
+        form.add_error(None, 'NIS atau kata sandi tidak sesuai, atau akun tidak aktif.')
+
+    return render(request, 'core/student_login.html', {'form': form})
+
+
+@student_required
+def student_dashboard(request):
+    siswa = request.student_profile
+    semester_queryset = Semester.objects.filter(
+        tagihan_set__siswa=siswa,
+    ).distinct().order_by('-tanggal_mulai')
+    selected_semester = semester_queryset.filter(aktif=True).first() or semester_queryset.first()
+    semester_id = request.GET.get('semester')
+    if semester_id:
+        selected_semester = get_object_or_404(semester_queryset, pk=semester_id)
+
+    tagihan_queryset = (
+        Tagihan.objects.filter(siswa=siswa)
+        .select_related('jenis', 'semester')
+        .annotate(portal_total_terbayar=Coalesce(Sum('pembayaran_set__jumlah_bayar'), 0))
+    )
+    if selected_semester:
+        tagihan_queryset = tagihan_queryset.filter(semester=selected_semester)
+    tagihan_items = list(tagihan_queryset.order_by('jenis__nama', 'urutan_periode', 'pk'))
+    tagihan_rows = []
+    for tagihan in tagihan_items:
+        total_terbayar = tagihan.portal_total_terbayar
+        tagihan_rows.append({
+            'tagihan': tagihan,
+            'total_terbayar': total_terbayar,
+            'sisa': max(tagihan.nominal - total_terbayar, 0),
+            'status': (
+                'Lunas' if total_terbayar >= tagihan.nominal
+                else 'Cicilan' if total_terbayar > 0
+                else 'Belum Bayar'
+            ),
+        })
+
+    pembayaran_queryset = Pembayaran.objects.filter(
+        tagihan__siswa=siswa,
+    ).select_related('tagihan__jenis', 'tagihan__semester').order_by('-tanggal_bayar')
+    if selected_semester:
+        pembayaran_queryset = pembayaran_queryset.filter(tagihan__semester=selected_semester)
+
+    context = {
+        'siswa': siswa,
+        'semester_list': semester_queryset,
+        'selected_semester': selected_semester,
+        'tagihan_rows': tagihan_rows,
+        'total_tagihan': sum(item.nominal for item in tagihan_items),
+        'total_terbayar': sum(row['total_terbayar'] for row in tagihan_rows),
+        'total_sisa': sum(row['sisa'] for row in tagihan_rows),
+        'pembayaran_items': list(pembayaran_queryset[:10]),
+    }
+    return render(request, 'core/student_dashboard.html', context)
+
+
+@require_POST
+def student_logout(request):
+    logout(request)
+    return redirect('student_login')
+
+
+@student_required
+def student_profile(request):
+    siswa = request.student_profile
+    form = StudentProfileForm(
+        request.POST or None,
+        user=request.user,
+    )
+    if request.method == 'POST' and form.is_valid():
+        if form.cleaned_data['change_password']:
+            request.user.set_password(form.cleaned_data['new_password1'])
+            request.user.save(update_fields=['password'])
+            update_session_auth_hash(request, request.user)
+            messages.success(request, 'Kata sandi berhasil diperbarui.')
+        else:
+            messages.info(request, 'Profil tidak berubah.')
+        return redirect('student_profile')
+
+    return render(request, 'core/student_profile.html', {
+        'siswa': siswa,
+        'form': form,
     })
 
 

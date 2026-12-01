@@ -1660,7 +1660,7 @@ def semester_toggle(request, pk):
 
 # ================= SISWA =================
 def siswa_list(request):
-    siswa_list = Siswa.objects.all()
+    siswa_list = Siswa.objects.select_related('user').all()
     return render(request, 'bendahara/siswa_list.html', {
         'siswa_list': siswa_list
     })
@@ -1673,7 +1673,10 @@ def siswa_create(request):
         if form.is_valid():
             siswa = form.save()
             auto_tagihan = create_auto_tagihan_for_siswa(siswa)
-            message = "Data siswa berhasil disimpan."
+            message = (
+                "Data siswa berhasil disimpan. Akun portal: username NIS dan kata sandi awal sama dengan NIS; "
+                "siswa disarankan mengganti kata sandi setelah login."
+            )
             if auto_tagihan['semester']:
                 if auto_tagihan['created_count'] > 0:
                     message += f" {auto_tagihan['created_count']} tagihan otomatis berhasil dibuat."
@@ -2584,6 +2587,10 @@ def upload_siswa(request):
                 message += f" {empty_row_count} baris dilewati karena data wajib kosong."
             if not get_active_semester():
                 message += " Belum ada semester aktif, sehingga tagihan otomatis tidak dibuat."
+            message += (
+                " Akun siswa baru menggunakan username NIS dan kata sandi awal NIS; "
+                "kata sandi akun yang sudah ada tidak direset."
+            )
             messages.success(request, message)
 
         except Exception as e:
@@ -2602,7 +2609,10 @@ def siswa_update(request, pk):
         if form.is_valid():
             siswa = form.save()
             auto_tagihan = create_auto_tagihan_for_siswa(siswa)
-            message = "Data siswa berhasil diperbarui."
+            message = (
+                "Data siswa dan username akun portal berhasil diperbarui. "
+                "Jika kata sandi masih menggunakan kata sandi awal, kata sandi awal disesuaikan dengan NIS baru."
+            )
             if auto_tagihan['semester'] and auto_tagihan['created_count'] > 0:
                 message += f" {auto_tagihan['created_count']} tagihan baru otomatis ditambahkan."
             elif not auto_tagihan['semester']:
