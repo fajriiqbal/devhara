@@ -1,8 +1,13 @@
+from io import BytesIO
 from datetime import date
 
+from django.contrib.auth import get_user_model
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from django.urls import reverse
+from openpyxl import Workbook, load_workbook
 
+from teachers.models import Guru
 from .forms import PemasukanNonSiswaForm
 from .models import (
     KasKeluar,
@@ -15,6 +20,156 @@ from .models import (
     Tagihan,
 )
 from .views import get_cash_position_summary, get_kas_summary
+
+
+class GuruWaliManagementTests(TestCase):
+    def setUp(self):
+        self.siswa = Siswa.objects.create(
+            nis='GURU-MGMT-001',
+            nama='Siswa Kelas 7A',
+            kelas='7A',
+        )
+        Siswa.objects.create(
+            nis='GURU-MGMT-002',
+            nama='Siswa Kelas 8A',
+            kelas='8A',
+        )
+        self.admin_user = get_user_model().objects.create_superuser(
+            username='bendahara-admin',
+            email='bendahara-admin@example.test',
+            password='Admin!Secure2026',
+        )
+        self.client.force_login(self.admin_user)
+
+    def make_import_file(self, rows):
+        workbook = Workbook()
+        worksheet = workbook.active
+        worksheet.append(['username', 'nip', 'nama', 'kelas_wali', 'aktif'])
+        for row in rows:
+            worksheet.append(row)
+        output = BytesIO()
+        workbook.save(output)
+        return SimpleUploadedFile(
+            'guru_wali.xlsx',
+            output.getvalue(),
+            content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        )
+
+    def test_list_and_template_download_are_available_to_staff(self):
+        response = self.client.get(reverse('bendahara:guru_wali_list'))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Guru Wali Kelas')
+        self.assertContains(response, reverse('bendahara:guru_wali_list'))
+
+        response = self.client.get(reverse('bendahara:guru_wali_download_template'))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response['Content-Type'],
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        )
+        workbook = load_workbook(BytesIO(response.content), read_only=True)
+        self.assertEqual(
+            list(workbook.active.values)[0],
+            ('username', 'nip', 'nama', 'kelas_wali', 'aktif'),
+        )
+
+    def test_staff_can_create_and_reset_teacher_account(self):
+        create_response = self.client.post(
+            reverse('bendahara:guru_wali_create'),
+            {
+                'username': 'wali-7a',
+                'nip': '1977001',
+                'nama': 'Guru Wali 7A',
+                'kelas_wali': '7A',
+                'aktif': 'on',
+            },
+        )
+        self.assertRedirects(create_response, reverse('bendahara:guru_wali_list'))
+        guru = Guru.objects.get(username='wali-7a')
+        self.assertTrue(guru.user.check_password(guru.nip))
+
+        guru.user.set_password('Custom!Password2026')
+        guru.user.save(update_fields=['password'])
+        guru.must_change_password = False
+        guru.save(update_fields=['must_change_password'])
+        reset_response = self.client.post(
+            reverse('bendahara:guru_wali_reset_password', args=[guru.pk])
+        )
+
+        self.assertRedirects(reset_response, reverse('bendahara:guru_wali_list'))
+        guru.refresh_from_db()
+        guru.user.refresh_from_db()
+        self.assertTrue(guru.user.check_password(guru.nip))
+        self.assertTrue(guru.must_change_password)
+
+    def test_import_creates_accounts_and_updates_existing_teacher_without_password_reset(self):
+        existing = Guru.objects.create(
+            username='wali-7a',
+            nip='1977001',
+            nama='Nama Lama',
+            kelas_wali='7A',
+        )
+        existing.user.set_password('Custom!Password2026')
+        existing.user.save(update_fields=['password'])
+
+        response = self.client.post(
+            reverse('bendahara:guru_wali_import'),
+            {'file': self.make_import_file([
+                ['wali-7a', '1977001', 'Nama Diperbarui', '7A', 'ya'],
+                ['wali-8a', '1977002', 'Guru Wali 8A', '8A', 'tidak'],
+            ])},
+        )
+
+        self.assertRedirects(response, reverse('bendahara:guru_wali_list'))
+        existing.refresh_from_db()
+        self.assertEqual(existing.nama, 'Nama Diperbarui')
+        self.assertTrue(existing.user.check_password('Custom!Password2026'))
+        imported = Guru.objects.get(username='wali-8a')
+        self.assertEqual(imported.kelas_wali, '8A')
+        self.assertFalse(imported.aktif)
+        self.assertTrue(imported.user.check_password(imported.nip))
+
+    def test_invalid_import_rolls_back_without_creating_accounts(self):
+        response = self.client.post(
+            reverse('bendahara:guru_wali_import'),
+            {'file': self.make_import_file([
+                ['wali-invalid', '1977009', 'Guru Invalid', '9Z', 'ya'],
+            ])},
+        )
+
+        self.assertRedirects(response, reverse('bendahara:guru_wali_list'))
+        self.assertFalse(Guru.objects.filter(username='wali-invalid').exists())
+
+    def test_import_rolls_back_all_rows_when_class_assignment_conflicts(self):
+        Guru.objects.create(
+            username='wali-7a',
+            nip='1977001',
+            nama='Guru Wali 7A',
+            kelas_wali='7A',
+        )
+
+        response = self.client.post(
+            reverse('bendahara:guru_wali_import'),
+            {'file': self.make_import_file([
+                ['wali-8a', '1977002', 'Guru Wali 8A', '8A', 'ya'],
+                ['wali-7a-duplikat', '1977003', 'Guru Wali Duplikat', '7A', 'ya'],
+            ])},
+        )
+
+        self.assertRedirects(response, reverse('bendahara:guru_wali_list'))
+        self.assertFalse(Guru.objects.filter(username='wali-8a').exists())
+        self.assertFalse(Guru.objects.filter(username='wali-7a-duplikat').exists())
+
+    def test_non_staff_users_cannot_manage_teacher_accounts(self):
+        user = get_user_model().objects.create_user(
+            username='regular-user',
+            password='Regular!Password2026',
+        )
+        self.client.force_login(user)
+
+        response = self.client.get(reverse('bendahara:guru_wali_list'))
+
+        self.assertEqual(response.status_code, 403)
 
 
 class PembayaranCreateTests(TestCase):

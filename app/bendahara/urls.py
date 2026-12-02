@@ -3,6 +3,12 @@ from django.urls import path
 from .views import (
     dashboard,
     download_template_siswa,
+    guru_wali_create,
+    guru_wali_download_template,
+    guru_wali_import,
+    guru_wali_list,
+    guru_wali_reset_password,
+    guru_wali_update,
     jenis_pembayaran_create,
     jenis_pembayaran_delete,
     jenis_pembayaran_list,
@@ -71,6 +77,14 @@ urlpatterns = [
     path('siswa/upload/', upload_siswa, name='upload_siswa'),
     path('siswa/<int:pk>/edit/', siswa_update, name='siswa_update'),
     path('siswa/<int:pk>/delete/', siswa_delete, name='siswa_delete'),
+
+    # Wali Kelas
+    path('guru-wali/', guru_wali_list, name='guru_wali_list'),
+    path('guru-wali/tambah/', guru_wali_create, name='guru_wali_create'),
+    path('guru-wali/import/', guru_wali_import, name='guru_wali_import'),
+    path('guru-wali/template/', guru_wali_download_template, name='guru_wali_download_template'),
+    path('guru-wali/<int:pk>/edit/', guru_wali_update, name='guru_wali_update'),
+    path('guru-wali/<int:pk>/reset-password/', guru_wali_reset_password, name='guru_wali_reset_password'),
     
     # Jenis Pembayaran
     path('jenis-pembayaran/', jenis_pembayaran_list, name='jenis_pembayaran_list'),

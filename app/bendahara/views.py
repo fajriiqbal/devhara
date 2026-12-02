@@ -1,9 +1,12 @@
 import calendar
 import re
 from datetime import date, timedelta
+from functools import wraps
 from io import BytesIO
 
-from django.db import transaction
+from django.core.exceptions import ValidationError
+from django.db import IntegrityError, transaction
+from django.http import HttpResponseForbidden
 from django.db.models import Prefetch, Q, Sum, Count, F
 from django.db.models.functions import Coalesce
 from django.shortcuts import render, redirect, get_object_or_404
@@ -29,6 +32,8 @@ from .forms import (
     SemesterForm, BulkTagihanForm, KasKeluarForm, PembayaranEditForm,
     PemasukanNonSiswaForm,
 )
+from teachers.forms import GuruAdminForm
+from teachers.models import Guru
 
 MONTH_NAMES_ID = [
     'Januari',
@@ -44,6 +49,18 @@ MONTH_NAMES_ID = [
     'November',
     'Desember',
 ]
+
+
+def bendahara_staff_required(view_func):
+    @wraps(view_func)
+    def wrapped(request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return redirect('bendahara:login')
+        if not request.user.is_staff:
+            return HttpResponseForbidden('Akses pengelolaan wali kelas hanya untuk admin.')
+        return view_func(request, *args, **kwargs)
+
+    return wrapped
 
 
 def get_active_semester():
@@ -2643,6 +2660,270 @@ def siswa_delete(request, pk):
     return render(request, 'bendahara/siswa_confirm_delete.html', {
         'siswa': siswa
     })
+
+
+@bendahara_staff_required
+def guru_wali_list(request):
+    guru_list = Guru.objects.select_related('user').order_by('kelas_wali', 'nama')
+    return render(request, 'bendahara/guru_wali_list.html', {
+        'guru_list': guru_list,
+        'total_guru': guru_list.count(),
+        'total_aktif': guru_list.filter(aktif=True).count(),
+    })
+
+
+@bendahara_staff_required
+def guru_wali_create(request):
+    form = GuruAdminForm(request.POST or None)
+    if request.method == 'POST' and form.is_valid():
+        try:
+            guru = form.save()
+        except ValidationError as error:
+            if hasattr(error, 'message_dict'):
+                for field, errors in error.message_dict.items():
+                    form.add_error(field if field in form.fields else None, errors)
+            else:
+                form.add_error(None, error)
+        else:
+            messages.success(
+                request,
+                f'Akun wali kelas {guru.kelas_wali} berhasil dibuat. '
+                'Username sesuai data dan kata sandi sementara menggunakan NIP.',
+            )
+            return redirect('bendahara:guru_wali_list')
+
+    return render(request, 'bendahara/guru_wali_form.html', {
+        'form': form,
+        'page_heading': 'Tambah Wali Kelas',
+        'is_edit': False,
+    })
+
+
+@bendahara_staff_required
+def guru_wali_update(request, pk):
+    guru = get_object_or_404(Guru, pk=pk)
+    form = GuruAdminForm(request.POST or None, instance=guru)
+    form.fields['username'].disabled = True
+    form.fields['nip'].disabled = True
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        messages.success(request, f'Data wali kelas {guru.kelas_wali} berhasil diperbarui.')
+        return redirect('bendahara:guru_wali_list')
+
+    return render(request, 'bendahara/guru_wali_form.html', {
+        'form': form,
+        'page_heading': 'Edit Wali Kelas',
+        'is_edit': True,
+        'guru': guru,
+    })
+
+
+@bendahara_staff_required
+def guru_wali_reset_password(request, pk):
+    if request.method != 'POST':
+        return redirect('bendahara:guru_wali_list')
+
+    guru = get_object_or_404(Guru.objects.select_related('user'), pk=pk)
+    if not guru.user_id:
+        messages.error(request, 'Akun guru belum terhubung. Periksa data akun sebelum mereset kata sandi.')
+        return redirect('bendahara:guru_wali_list')
+
+    guru.user.set_password(guru.nip)
+    guru.user.save(update_fields=['password'])
+    guru.must_change_password = True
+    guru.save(update_fields=['must_change_password'])
+    messages.success(
+        request,
+        f'Kata sandi akun {guru.username} direset ke NIP. Guru harus menggantinya saat login berikutnya.',
+    )
+    return redirect('bendahara:guru_wali_list')
+
+
+@bendahara_staff_required
+def guru_wali_download_template(request):
+    from openpyxl import Workbook
+    from openpyxl.styles import Font, PatternFill
+
+    workbook = Workbook()
+    worksheet = workbook.active
+    worksheet.title = 'Template Wali Kelas'
+    worksheet.append(['username', 'nip', 'nama', 'kelas_wali', 'aktif'])
+    worksheet.append(['guru.contoh', '1977001', 'Nama Guru', '7A', 'ya'])
+    worksheet.freeze_panes = 'A2'
+    for cell in worksheet[1]:
+        cell.font = Font(bold=True, color='FFFFFF')
+        cell.fill = PatternFill('solid', fgColor='065B46')
+    for column, width in {'A': 22, 'B': 18, 'C': 30, 'D': 18, 'E': 12}.items():
+        worksheet.column_dimensions[column].width = width
+    worksheet['A4'] = 'Isi username, nip, nama, kelas_wali. Kolom aktif menerima ya/tidak.'
+    worksheet.merge_cells('A4:E4')
+
+    response = HttpResponse(
+        content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    )
+    response['Content-Disposition'] = 'attachment; filename=template_wali_kelas.xlsx'
+    workbook.save(response)
+    return response
+
+
+@bendahara_staff_required
+def guru_wali_import(request):
+    if request.method != 'POST':
+        return redirect('bendahara:guru_wali_list')
+
+    uploaded_file = request.FILES.get('file')
+    if not uploaded_file:
+        messages.error(request, 'Pilih file Excel template wali kelas terlebih dahulu.')
+        return redirect('bendahara:guru_wali_list')
+    if not uploaded_file.name.lower().endswith('.xlsx'):
+        messages.error(request, 'Format file tidak sesuai. Gunakan template Excel .xlsx.')
+        return redirect('bendahara:guru_wali_list')
+    if uploaded_file.size > 5 * 1024 * 1024:
+        messages.error(request, 'Ukuran file maksimal 5 MB.')
+        return redirect('bendahara:guru_wali_list')
+
+    from openpyxl import load_workbook
+    from openpyxl.utils.exceptions import InvalidFileException
+    from zipfile import BadZipFile
+
+    try:
+        workbook = load_workbook(uploaded_file, read_only=True, data_only=True)
+    except (InvalidFileException, BadZipFile, OSError, ValueError):
+        messages.error(request, 'File Excel tidak dapat dibaca. Unduh template terbaru lalu coba kembali.')
+        return redirect('bendahara:guru_wali_list')
+
+    worksheet = workbook.active
+    rows = worksheet.iter_rows(values_only=True)
+    headers = next(rows, None)
+    required_headers = {'username', 'nip', 'nama', 'kelas_wali'}
+    normalized_headers = [
+        str(value).strip().lower() if value is not None else ''
+        for value in (headers or ())
+    ]
+    missing_headers = required_headers - set(normalized_headers)
+    if missing_headers:
+        workbook.close()
+        messages.error(
+            request,
+            f'Kolom template belum lengkap: {", ".join(sorted(missing_headers))}.',
+        )
+        return redirect('bendahara:guru_wali_list')
+
+    imported_rows = []
+    seen_usernames = set()
+    seen_nips = set()
+    errors = []
+    for row_number, values in enumerate(rows, start=2):
+        data = dict(zip(normalized_headers, values))
+        username = str(data.get('username') or '').strip()
+        nip = str(data.get('nip') or '').strip()
+        nama = str(data.get('nama') or '').strip()
+        kelas_wali = str(data.get('kelas_wali') or '').strip()
+        aktif_raw = str(data.get('aktif') or 'ya').strip().lower()
+
+        if not any((username, nip, nama, kelas_wali)):
+            continue
+        if not all((username, nip, nama, kelas_wali)):
+            errors.append(f'Baris {row_number}: username, NIP, nama, dan kelas wali wajib diisi.')
+            continue
+        if len(username) > 150 or len(nip) > 30 or len(nama) > 120 or len(kelas_wali) > 30:
+            errors.append(f'Baris {row_number}: ada data yang melebihi panjang maksimum kolom.')
+            continue
+        if aktif_raw in {'ya', 'yes', 'true', '1', 'aktif'}:
+            aktif = True
+        elif aktif_raw in {'tidak', 'no', 'false', '0', 'nonaktif'}:
+            aktif = False
+        else:
+            errors.append(f'Baris {row_number}: kolom aktif harus berisi ya atau tidak.')
+            continue
+        if username in seen_usernames or nip in seen_nips:
+            errors.append(f'Baris {row_number}: username atau NIP duplikat di dalam file.')
+            continue
+
+        seen_usernames.add(username)
+        seen_nips.add(nip)
+        imported_rows.append({
+            'row_number': row_number,
+            'username': username,
+            'nip': nip,
+            'nama': nama,
+            'kelas_wali': kelas_wali,
+            'aktif': aktif,
+        })
+
+    workbook.close()
+    if errors:
+        messages.error(request, 'Import dibatalkan. ' + ' '.join(errors[:5]))
+        return redirect('bendahara:guru_wali_list')
+    if not imported_rows:
+        messages.error(request, 'Tidak ada baris data wali kelas yang bisa diimpor.')
+        return redirect('bendahara:guru_wali_list')
+
+    valid_classes = set(
+        Siswa.objects.exclude(kelas='')
+        .values_list('kelas', flat=True)
+        .distinct()
+    )
+    invalid_classes = [
+        f"Baris {row['row_number']}: kelas '{row['kelas_wali']}' tidak ditemukan pada data siswa."
+        for row in imported_rows
+        if row['kelas_wali'] not in valid_classes
+    ]
+    if invalid_classes:
+        messages.error(request, 'Import dibatalkan. ' + ' '.join(invalid_classes[:5]))
+        return redirect('bendahara:guru_wali_list')
+
+    created_count = 0
+    updated_count = 0
+    try:
+        with transaction.atomic():
+            for row in imported_rows:
+                matches = list(
+                    Guru.objects.select_for_update()
+                    .filter(Q(username=row['username']) | Q(nip=row['nip']))
+                    .distinct()
+                )
+                if len(matches) > 1:
+                    raise ValidationError(
+                        f"Baris {row['row_number']}: username dan NIP menunjuk ke dua akun guru berbeda."
+                    )
+
+                if matches:
+                    guru = matches[0]
+                    if guru.username != row['username'] or guru.nip != row['nip']:
+                        raise ValidationError(
+                            f"Baris {row['row_number']}: username dan NIP akun yang diperbarui harus sama dengan data terdaftar."
+                        )
+                    guru.nama = row['nama']
+                    guru.kelas_wali = row['kelas_wali']
+                    guru.aktif = row['aktif']
+                    guru.save(update_fields=['nama', 'kelas_wali', 'aktif'])
+                    updated_count += 1
+                else:
+                    Guru.objects.create(
+                        username=row['username'],
+                        nip=row['nip'],
+                        nama=row['nama'],
+                        kelas_wali=row['kelas_wali'],
+                        aktif=row['aktif'],
+                    )
+                    created_count += 1
+    except ValidationError as error:
+        messages.error(request, f'Import dibatalkan: {error}')
+        return redirect('bendahara:guru_wali_list')
+    except IntegrityError:
+        messages.error(
+            request,
+            'Import dibatalkan karena username, NIP, atau kelas wali bentrok dengan data yang sudah terdaftar.',
+        )
+        return redirect('bendahara:guru_wali_list')
+
+    messages.success(
+        request,
+        f'Import selesai. {created_count} akun wali kelas baru dibuat dan {updated_count} data diperbarui. '
+        'Kata sandi akun baru sama dengan NIP; akun yang diperbarui tidak direset.',
+    )
+    return redirect('bendahara:guru_wali_list')
 
 
 def download_template_siswa(request):

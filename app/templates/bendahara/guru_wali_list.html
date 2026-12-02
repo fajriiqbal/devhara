@@ -1,0 +1,108 @@
+{% extends 'bendahara/base.html' %}
+
+{% block title %}Guru Wali Kelas{% endblock %}
+{% block page_title %}Guru Wali Kelas{% endblock %}
+{% block page_subtitle %}Atur akun wali kelas dan akses pemantauan tagihan siswa dari portal bendahara.{% endblock %}
+
+{% block content %}
+<div class="space-y-5">
+    <section class="grid gap-4 md:grid-cols-3">
+        <article class="panel-card rounded-3xl p-5">
+            <div class="text-xs font-bold uppercase tracking-[0.18em] text-slate-400">Akun Wali Kelas</div>
+            <div class="mt-3 text-2xl font-black text-slate-900">{{ total_guru }}</div>
+            <p class="mt-1 text-sm text-slate-500">Akun yang sudah tercatat.</p>
+        </article>
+        <article class="panel-card rounded-3xl p-5">
+            <div class="text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">Akun Aktif</div>
+            <div class="mt-3 text-2xl font-black text-emerald-900">{{ total_aktif }}</div>
+            <p class="mt-1 text-sm text-slate-500">Dapat masuk ke portal wali kelas.</p>
+        </article>
+        <article class="panel-card rounded-3xl bg-emerald-950 p-5 text-white">
+            <div class="text-xs font-bold uppercase tracking-[0.18em] text-emerald-200">Akses Data</div>
+            <p class="mt-3 text-sm leading-6 text-emerald-50">Setiap akun hanya dapat melihat tagihan siswa pada kelas wali yang ditetapkan.</p>
+        </article>
+    </section>
+
+    <section class="grid gap-5 xl:grid-cols-[0.9fr_1.1fr]">
+        <article class="panel-card rounded-3xl p-5 sm:p-6">
+            <div class="text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">Import Excel</div>
+            <h2 class="mt-2 text-lg font-bold text-slate-900">Tambah atau perbarui beberapa wali kelas</h2>
+            <p class="mt-2 text-sm leading-6 text-slate-500">Unduh template, isi satu baris per guru, lalu unggah file .xlsx. Akun baru dibuat dengan kata sandi sementara sama dengan NIP.</p>
+
+            <div class="mt-4 flex flex-wrap gap-2">
+                <a href="{% url 'bendahara:guru_wali_download_template' %}" class="inline-flex min-h-11 items-center justify-center rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm font-bold text-emerald-900 hover:bg-emerald-100">
+                    Unduh Template
+                </a>
+                <a href="{% url 'bendahara:guru_wali_create' %}" class="inline-flex min-h-11 items-center justify-center rounded-xl bg-emerald-800 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-900">
+                    Tambah Manual
+                </a>
+            </div>
+
+            <form method="post" enctype="multipart/form-data" action="{% url 'bendahara:guru_wali_import' %}" class="mt-5 space-y-3">
+                {% csrf_token %}
+                <label for="guru-file" class="block text-sm font-semibold text-slate-700">Pilih file template (.xlsx)</label>
+                <input id="guru-file" name="file" type="file" accept=".xlsx" required class="block w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm">
+                <button type="submit" class="min-h-11 w-full rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white hover:bg-slate-800">
+                    Import Wali Kelas
+                </button>
+            </form>
+
+            <div class="mt-4 rounded-xl bg-slate-50 p-4 text-xs leading-5 text-slate-600">
+                <p class="font-bold text-slate-800">Kolom template</p>
+                <p class="mt-1"><strong>username, nip, nama, kelas_wali, aktif</strong> — kelas harus sesuai kelas siswa. Kolom aktif diisi ya/tidak. Baris guru terdaftar hanya dapat diperbarui memakai username dan NIP yang sama; sandi akun lama tidak direset.</p>
+            </div>
+        </article>
+
+        <article class="panel-card overflow-hidden rounded-3xl">
+            <div class="flex flex-col gap-3 border-b border-slate-200 px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-900">Daftar Guru Wali</h2>
+                    <p class="mt-1 text-sm text-slate-500">Kelola penugasan kelas dan pulihkan akses akun.</p>
+                </div>
+                <span class="w-fit rounded-full bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-600">{{ total_guru }} akun</span>
+            </div>
+
+            <div class="divide-y divide-slate-100">
+                {% for guru in guru_list %}
+                    <article class="p-5 sm:px-6">
+                        <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                            <div class="min-w-0">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <h3 class="break-words font-bold text-slate-900">{{ guru.nama }}</h3>
+                                    {% if guru.aktif %}
+                                        <span class="rounded-full bg-emerald-100 px-2.5 py-1 text-[10px] font-bold text-emerald-800">Aktif</span>
+                                    {% else %}
+                                        <span class="rounded-full bg-slate-200 px-2.5 py-1 text-[10px] font-bold text-slate-700">Nonaktif</span>
+                                    {% endif %}
+                                    {% if guru.must_change_password %}
+                                        <span class="rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-bold text-amber-900">Perlu ganti sandi</span>
+                                    {% endif %}
+                                </div>
+                                <p class="mt-1 text-sm text-slate-600">Wali Kelas {{ guru.kelas_wali }}</p>
+                                <p class="mt-2 text-xs text-slate-500">Username: <strong class="text-slate-700">{{ guru.username }}</strong> · NIP: <strong class="text-slate-700">{{ guru.nip }}</strong></p>
+                                {% if not guru.user_id %}
+                                    <p class="mt-2 text-xs font-semibold text-rose-700">Akun login belum terhubung; edit dan simpan data untuk membuat akun.</p>
+                                {% endif %}
+                            </div>
+                            <div class="flex shrink-0 flex-wrap gap-2">
+                                <a href="{% url 'bendahara:guru_wali_update' guru.pk %}" class="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">Edit</a>
+                                {% if guru.user_id %}
+                                    <form method="post" action="{% url 'bendahara:guru_wali_reset_password' guru.pk %}" onsubmit="return confirm('Reset kata sandi akun ini ke NIP? Guru harus mengganti kata sandi saat login berikutnya.');">
+                                        {% csrf_token %}
+                                        <button type="submit" class="min-h-10 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900 hover:bg-amber-100">Reset Sandi</button>
+                                    </form>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </article>
+                {% empty %}
+                    <div class="px-5 py-10 text-center sm:px-6">
+                        <h3 class="font-bold text-slate-800">Belum ada akun wali kelas</h3>
+                        <p class="mt-1 text-sm text-slate-500">Tambah akun manual atau impor menggunakan template Excel.</p>
+                    </div>
+                {% endfor %}
+            </div>
+        </article>
+    </section>
+</div>
+{% endblock %}

@@ -1,0 +1,50 @@
+{% extends 'bendahara/base.html' %}
+{% load widget_tweaks %}
+
+{% block title %}{{ page_heading }}{% endblock %}
+{% block page_title %}{{ page_heading }}{% endblock %}
+{% block page_subtitle %}Tetapkan identitas akun dan satu kelas yang menjadi tanggung jawab wali kelas.{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-3xl space-y-5">
+    <section class="panel-card rounded-3xl p-5 sm:p-7">
+        <div class="text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">Akun Portal Guru</div>
+        <h2 class="mt-2 text-xl font-black text-slate-900">{{ page_heading }}</h2>
+        <p class="mt-2 text-sm leading-6 text-slate-500">Akun baru menggunakan NIP sebagai kata sandi sementara dan wajib menggantinya saat login pertama. Setiap kelas hanya dapat memiliki satu wali kelas.</p>
+    </section>
+
+    <form method="post" class="panel-card space-y-5 rounded-3xl p-5 sm:p-7">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+            <div role="alert" class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{{ form.non_field_errors|striptags }}</div>
+        {% endif %}
+
+        <div class="grid gap-5 sm:grid-cols-2">
+            {% for field in form %}
+                <div class="{% if field.name == 'aktif' %}sm:col-span-2{% endif %}">
+                    {% if field.name == 'aktif' %}
+                        <label class="flex min-h-12 items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-700">
+                            {{ field }}
+                            Akun guru aktif dan dapat login
+                        </label>
+                    {% else %}
+                        <label for="{{ field.id_for_label }}" class="mb-2 block text-sm font-semibold text-slate-700">{{ field.label }}</label>
+                        {{ field|add_class:"min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800 focus:border-emerald-600 focus:outline-none focus:ring-4 focus:ring-emerald-100" }}
+                    {% endif %}
+                    {% if field.help_text %}<p class="mt-2 text-xs leading-5 text-slate-500">{{ field.help_text }}</p>{% endif %}
+                    {% if field.errors %}<p class="mt-2 text-sm text-rose-700">{{ field.errors|striptags }}</p>{% endif %}
+                </div>
+            {% endfor %}
+        </div>
+
+        {% if is_edit %}
+            <p class="rounded-xl bg-amber-50 p-4 text-xs leading-5 text-amber-900">Username dan NIP dikunci agar identitas login tidak berubah tanpa sinkronisasi akun. Gunakan tombol Reset Sandi dari daftar jika guru perlu akses baru.</p>
+        {% endif %}
+
+        <div class="flex flex-col gap-3 pt-2 sm:flex-row">
+            <button type="submit" class="min-h-11 rounded-xl bg-emerald-800 px-5 py-2.5 text-sm font-bold text-white hover:bg-emerald-900">Simpan Akun</button>
+            <a href="{% url 'bendahara:guru_wali_list' %}" class="inline-flex min-h-11 items-center justify-center rounded-xl bg-slate-200 px-5 py-2.5 text-sm font-bold text-slate-800 hover:bg-slate-300">Kembali</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

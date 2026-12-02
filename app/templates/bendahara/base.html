@@ -403,6 +403,15 @@
                         <span class="text-[10px] text-slate-500">03</span>
                     </a>
 
+                    {% if request.user.is_staff %}
+                        <a href="{% url 'bendahara:guru_wali_list' %}" class="nav-link {% if 'guru_wali' in request.resolver_match.url_name %}nav-link-active{% endif %}">
+                            <span>
+                                <span class="nav-kicker">Master</span>
+                                <span class="nav-label">Guru Wali Kelas</span>
+                            </span>
+                        </a>
+                    {% endif %}
+
                     <a href="{% url 'bendahara:jenis_pembayaran_list' %}" class="nav-link {% if request.resolver_match.url_name == 'jenis_pembayaran_list' or request.resolver_match.url_name == 'jenis_pembayaran_create' or request.resolver_match.url_name == 'jenis_pembayaran_update' or request.resolver_match.url_name == 'jenis_pembayaran_delete' or request.resolver_match.url_name == 'jenis_pembayaran_toggle' %}nav-link-active{% endif %}">
                         <span>
                             <span class="nav-kicker">Master</span>
