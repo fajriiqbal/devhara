@@ -52,6 +52,16 @@ class StudentPortalTests(TestCase):
         self.assertContains(response, f'href="{login_url}"')
         self.assertEqual(self.client.get(login_url).status_code, 200)
 
+    def test_home_teacher_portal_card_links_to_teacher_login(self):
+        response = self.client.get(reverse('home'))
+        teacher_login_url = reverse('teachers:login')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, f'href="{teacher_login_url}"')
+        self.assertContains(response, 'Masuk Portal Guru')
+        self.assertNotContains(response, 'Segera Hadir')
+        self.assertEqual(self.client.get(teacher_login_url).status_code, 200)
+
     def test_siswa_account_uses_nis_credentials_and_sees_only_own_bills(self):
         other_siswa = Siswa.objects.create(
             nis='PORTAL-002',
