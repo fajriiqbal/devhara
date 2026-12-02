@@ -39,13 +39,28 @@ def teacher_login(request):
 
     form = GuruLoginForm(request.POST or None)
     if request.method == 'POST' and form.is_valid():
-        user = authenticate(
-            request,
-            username=form.cleaned_data['username'],
-            password=form.cleaned_data['password'],
+        identifier = form.cleaned_data['identifier']
+        guru = (
+            Guru.objects.select_related('user')
+            .filter(username=identifier, aktif=True)
+            .first()
         )
-        guru = Guru.objects.filter(user=user, aktif=True).first() if user else None
-        if guru:
+        if guru is None:
+            guru = (
+                Guru.objects.select_related('user')
+                .filter(nip=identifier, aktif=True)
+                .first()
+            )
+
+        user = None
+        if guru and guru.user and guru.user.is_active:
+            user = authenticate(
+                request,
+                username=guru.user.get_username(),
+                password=form.cleaned_data['password'],
+            )
+
+        if user and guru and user.pk == guru.user_id:
             login(request, user)
             if guru.must_change_password:
                 return redirect('teachers:password_change')

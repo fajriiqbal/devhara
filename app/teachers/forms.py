@@ -32,12 +32,12 @@ class GuruAdminForm(forms.ModelForm):
 
 
 class GuruLoginForm(forms.Form):
-    username = forms.CharField(
-        label='Username',
+    identifier = forms.CharField(
+        label='Username atau NIP',
         max_length=150,
         widget=forms.TextInput(attrs={
             'autocomplete': 'username',
-            'placeholder': 'Masukkan username',
+            'placeholder': 'Masukkan username atau NIP',
         }),
     )
     password = forms.CharField(

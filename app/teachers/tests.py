@@ -62,7 +62,7 @@ class TeacherPortalTests(TestCase):
 
     def test_teacher_login_requires_password_change_before_accessing_class_data(self):
         response = self.client.post(reverse('teachers:login'), {
-            'username': self.guru.username,
+            'identifier': self.guru.username,
             'password': self.guru.nip,
         })
 
@@ -81,6 +81,26 @@ class TeacherPortalTests(TestCase):
         self.guru.user.refresh_from_db()
         self.assertFalse(self.guru.must_change_password)
         self.assertTrue(self.guru.user.check_password('Teacher!Secure2026'))
+
+    def test_teacher_can_login_using_nip_instead_of_username(self):
+        response = self.client.post(reverse('teachers:login'), {
+            'identifier': self.guru.nip,
+            'password': self.guru.nip,
+        })
+
+        self.assertRedirects(response, reverse('teachers:password_change'))
+        self.assertEqual(self.client.session['_auth_user_id'], str(self.guru.user_id))
+
+    def test_teacher_login_rejects_wrong_password_for_username_or_nip(self):
+        for identifier in (self.guru.username, self.guru.nip):
+            with self.subTest(identifier=identifier):
+                response = self.client.post(reverse('teachers:login'), {
+                    'identifier': identifier,
+                    'password': 'wrong-password',
+                })
+
+                self.assertEqual(response.status_code, 200)
+                self.assertNotIn('_auth_user_id', self.client.session)
 
     def test_dashboard_only_displays_students_and_bills_in_assigned_class(self):
         self.guru.must_change_password = False
@@ -128,7 +148,7 @@ class TeacherPortalTests(TestCase):
         self.guru.save()
 
         response = self.client.post(reverse('teachers:login'), {
-            'username': self.guru.username,
+            'identifier': self.guru.username,
             'password': self.guru.nip,
         })
 
@@ -188,6 +208,32 @@ class TeacherPortalTests(TestCase):
         self.assertEqual(guru.kelas_wali, '7B')
         self.assertTrue(guru.user.check_password(guru.nip))
         self.assertTrue(guru.must_change_password)
+
+    def test_admin_can_reset_teacher_password_to_nip(self):
+        admin_user = get_user_model().objects.create_superuser(
+            username='admin-reset',
+            email='admin-reset@example.test',
+            password='Admin!Secure2026',
+        )
+        self.guru.user.set_password('PreviouslyChanged!2026')
+        self.guru.user.save(update_fields=['password'])
+        self.guru.must_change_password = False
+        self.guru.save(update_fields=['must_change_password'])
+        self.client.force_login(admin_user)
+
+        response = self.client.post(
+            reverse('admin:teachers_guru_changelist'),
+            {
+                'action': 'reset_temporary_password',
+                '_selected_action': [str(self.guru.pk)],
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.guru.refresh_from_db()
+        self.guru.user.refresh_from_db()
+        self.assertTrue(self.guru.user.check_password(self.guru.nip))
+        self.assertTrue(self.guru.must_change_password)
 
     def test_logout_requires_post_and_ends_teacher_session(self):
         self.guru.must_change_password = False
