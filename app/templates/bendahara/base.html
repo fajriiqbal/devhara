@@ -79,7 +79,7 @@
             justify-content: space-between;
             gap: 0.85rem;
             border-radius: 1rem;
-            padding: 0.78rem 0.9rem;
+            padding: 0.65rem 0.8rem;
             color: rgba(226, 232, 240, 0.86);
             transition: all 180ms ease;
         }
@@ -105,11 +105,56 @@
         }
 
         .nav-label {
-            margin-top: 0.22rem;
+            margin-top: 0.14rem;
             display: block;
-            font-size: 0.86rem;
+            font-size: 0.82rem;
             font-weight: 600;
             letter-spacing: -0.01em;
+        }
+
+        .nav-group {
+            margin-top: 0.35rem;
+        }
+
+        .nav-group-trigger {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            border-radius: 0.9rem;
+            padding: 0.72rem 0.8rem;
+            color: rgba(203, 213, 225, 0.84);
+            cursor: pointer;
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+            list-style: none;
+            transition: background 180ms ease, color 180ms ease;
+        }
+
+        .nav-group-trigger::-webkit-details-marker {
+            display: none;
+        }
+
+        .nav-group-trigger:hover,
+        .nav-group[open] > .nav-group-trigger {
+            background: rgba(255, 255, 255, 0.06);
+            color: #ffffff;
+        }
+
+        .nav-group-chevron {
+            flex: 0 0 auto;
+            transition: transform 180ms ease;
+        }
+
+        .nav-group[open] .nav-group-chevron {
+            transform: rotate(90deg);
+        }
+
+        .nav-group-items {
+            margin: 0.3rem 0 0.45rem 0.45rem;
+            border-left: 1px solid rgba(255, 255, 255, 0.1);
+            padding-left: 0.45rem;
         }
 
         .btn-primary,
@@ -384,125 +429,153 @@
                             <span class="nav-kicker">Ringkasan</span>
                             <span class="nav-label">Dashboard</span>
                         </span>
-                        <span class="text-[10px] text-slate-500">01</span>
                     </a>
 
-                    <a href="{% url 'bendahara:semester_list' %}" class="nav-link {% if 'semester' in request.resolver_match.url_name %}nav-link-active{% endif %}">
-                        <span>
-                            <span class="nav-kicker">Periode</span>
-                            <span class="nav-label">Semester</span>
-                        </span>
-                        <span class="text-[10px] text-slate-500">02</span>
-                    </a>
-
-                    <a href="{% url 'bendahara:siswa_list' %}" class="nav-link {% if 'siswa' in request.resolver_match.url_name %}nav-link-active{% endif %}">
-                        <span>
-                            <span class="nav-kicker">Master</span>
-                            <span class="nav-label">Siswa</span>
-                        </span>
-                        <span class="text-[10px] text-slate-500">03</span>
-                    </a>
-
-                    {% if request.user.is_staff %}
-                        <a href="{% url 'bendahara:guru_wali_list' %}" class="nav-link {% if 'guru_wali' in request.resolver_match.url_name %}nav-link-active{% endif %}">
+                    <details class="nav-group" {% if 'semester' in request.resolver_match.url_name or 'siswa' in request.resolver_match.url_name or 'guru_wali' in request.resolver_match.url_name or request.resolver_match.url_name == 'jenis_pembayaran_list' or request.resolver_match.url_name == 'jenis_pembayaran_create' or request.resolver_match.url_name == 'jenis_pembayaran_update' or request.resolver_match.url_name == 'jenis_pembayaran_delete' or request.resolver_match.url_name == 'jenis_pembayaran_toggle' %}open{% endif %}>
+                        <summary class="nav-group-trigger">
                             <span>
-                                <span class="nav-kicker">Master</span>
-                                <span class="nav-label">Guru Wali Kelas</span>
+                                <span class="nav-kicker">Pengelolaan</span>
+                                <span class="nav-label">Data &amp; Pengaturan</span>
                             </span>
-                        </a>
-                    {% endif %}
+                            <svg class="nav-group-chevron h-4 w-4" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                                <path d="m7 4 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
+                            </svg>
+                        </summary>
+                        <div class="nav-group-items">
+                            <a href="{% url 'bendahara:semester_list' %}" class="nav-link {% if 'semester' in request.resolver_match.url_name %}nav-link-active{% endif %}">
+                                <span>
+                                    <span class="nav-kicker">Periode</span>
+                                    <span class="nav-label">Semester</span>
+                                </span>
+                            </a>
 
-                    <a href="{% url 'bendahara:jenis_pembayaran_list' %}" class="nav-link {% if request.resolver_match.url_name == 'jenis_pembayaran_list' or request.resolver_match.url_name == 'jenis_pembayaran_create' or request.resolver_match.url_name == 'jenis_pembayaran_update' or request.resolver_match.url_name == 'jenis_pembayaran_delete' or request.resolver_match.url_name == 'jenis_pembayaran_toggle' %}nav-link-active{% endif %}">
-                        <span>
-                            <span class="nav-kicker">Master</span>
-                            <span class="nav-label">Jenis Pembayaran</span>
-                        </span>
-                        <span class="text-[10px] text-slate-500">04</span>
-                    </a>
+                            <a href="{% url 'bendahara:siswa_list' %}" class="nav-link {% if 'siswa' in request.resolver_match.url_name %}nav-link-active{% endif %}">
+                                <span>
+                                    <span class="nav-kicker">Master</span>
+                                    <span class="nav-label">Siswa</span>
+                                </span>
+                            </a>
 
-                    <a href="{% url 'bendahara:tagihan_list' %}" class="nav-link {% if 'tagihan' in request.resolver_match.url_name %}nav-link-active{% endif %}">
-                        <span>
-                            <span class="nav-kicker">Penagihan</span>
-                            <span class="nav-label">Tagihan</span>
-                        </span>
-                        <span class="text-[10px] text-slate-500">05</span>
-                    </a>
+                            {% if request.user.is_staff %}
+                                <a href="{% url 'bendahara:guru_wali_list' %}" class="nav-link {% if 'guru_wali' in request.resolver_match.url_name %}nav-link-active{% endif %}">
+                                    <span>
+                                        <span class="nav-kicker">Master</span>
+                                        <span class="nav-label">Guru Wali Kelas</span>
+                                    </span>
+                                </a>
+                            {% endif %}
 
-                    <a href="{% url 'bendahara:pembayaran_list' %}" class="nav-link {% if request.resolver_match.url_name == 'pembayaran_list' or request.resolver_match.url_name == 'pembayaran_create' or request.resolver_match.url_name == 'pembayaran_update' or request.resolver_match.url_name == 'pembayaran_detail_siswa' or request.resolver_match.url_name == 'pembayaran_download' or request.resolver_match.url_name == 'transaksi_pembayaran_download' %}nav-link-active{% endif %}">
-                        <span>
-                            <span class="nav-kicker">Kas Masuk</span>
-                            <span class="nav-label">Pembayaran</span>
-                        </span>
-                        <span class="text-[10px] text-slate-500">06</span>
-                    </a>
+                            <a href="{% url 'bendahara:jenis_pembayaran_list' %}" class="nav-link {% if request.resolver_match.url_name == 'jenis_pembayaran_list' or request.resolver_match.url_name == 'jenis_pembayaran_create' or request.resolver_match.url_name == 'jenis_pembayaran_update' or request.resolver_match.url_name == 'jenis_pembayaran_delete' or request.resolver_match.url_name == 'jenis_pembayaran_toggle' %}nav-link-active{% endif %}">
+                                <span>
+                                    <span class="nav-kicker">Master</span>
+                                    <span class="nav-label">Jenis Pembayaran</span>
+                                </span>
+                            </a>
+                        </div>
+                    </details>
 
-                    <a href="{% url 'bendahara:kas_sekolah' %}" class="nav-link {% if request.resolver_match.url_name == 'kas_sekolah' %}nav-link-active{% endif %}">
-                        <span>
-                            <span class="nav-kicker">Saldo</span>
-                            <span class="nav-label">Kas Sekolah</span>
-                        </span>
-                        <span class="text-[10px] text-slate-500">07</span>
-                    </a>
+                    <details class="nav-group" {% if 'tagihan' in request.resolver_match.url_name or request.resolver_match.url_name == 'pembayaran_list' or request.resolver_match.url_name == 'pembayaran_create' or request.resolver_match.url_name == 'pembayaran_update' or request.resolver_match.url_name == 'pembayaran_detail_siswa' or request.resolver_match.url_name == 'pembayaran_download' or request.resolver_match.url_name == 'transaksi_pembayaran_download' or request.resolver_match.url_name == 'kas_sekolah' or 'pemasukan_non_siswa' in request.resolver_match.url_name or request.resolver_match.url_name == 'dashboard' %}open{% endif %}>
+                        <summary class="nav-group-trigger">
+                            <span>
+                                <span class="nav-kicker">Keuangan</span>
+                                <span class="nav-label">Transaksi &amp; Kas</span>
+                            </span>
+                            <svg class="nav-group-chevron h-4 w-4" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                                <path d="m7 4 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
+                            </svg>
+                        </summary>
+                        <div class="nav-group-items">
+                            <a href="{% url 'bendahara:tagihan_list' %}" class="nav-link {% if 'tagihan' in request.resolver_match.url_name %}nav-link-active{% endif %}">
+                                <span>
+                                    <span class="nav-kicker">Penagihan</span>
+                                    <span class="nav-label">Tagihan</span>
+                                </span>
+                            </a>
 
-                    <a href="{% url 'bendahara:pemasukan_non_siswa' %}" class="nav-link {% if 'pemasukan_non_siswa' in request.resolver_match.url_name %}nav-link-active{% endif %}">
-                        <span>
-                            <span class="nav-kicker">Kas Masuk</span>
-                            <span class="nav-label">Pemasukan Non-Siswa</span>
-                        </span>
-                    </a>
+                            <a href="{% url 'bendahara:pembayaran_list' %}" class="nav-link {% if request.resolver_match.url_name == 'pembayaran_list' or request.resolver_match.url_name == 'pembayaran_create' or request.resolver_match.url_name == 'pembayaran_update' or request.resolver_match.url_name == 'pembayaran_detail_siswa' or request.resolver_match.url_name == 'pembayaran_download' or request.resolver_match.url_name == 'transaksi_pembayaran_download' %}nav-link-active{% endif %}">
+                                <span>
+                                    <span class="nav-kicker">Kas Masuk</span>
+                                    <span class="nav-label">Pembayaran</span>
+                                </span>
+                            </a>
 
-                    <div class="px-3 pt-4 text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-500">
-                        Laporan dan Monitoring
-                    </div>
+                            <a href="{% url 'bendahara:kas_sekolah' %}" class="nav-link {% if request.resolver_match.url_name == 'kas_sekolah' %}nav-link-active{% endif %}">
+                                <span>
+                                    <span class="nav-kicker">Saldo</span>
+                                    <span class="nav-label">Kas Sekolah</span>
+                                </span>
+                            </a>
 
-                    <a href="{% url 'bendahara:laporan_semester' %}" class="nav-link {% if 'laporan_semester' in request.resolver_match.url_name %}nav-link-active{% endif %}">
-                        <span>
-                            <span class="nav-kicker">Laporan</span>
-                            <span class="nav-label">Semester</span>
-                        </span>
-                    </a>
+                            <a href="{% url 'bendahara:pemasukan_non_siswa' %}" class="nav-link {% if 'pemasukan_non_siswa' in request.resolver_match.url_name %}nav-link-active{% endif %}">
+                                <span>
+                                    <span class="nav-kicker">Kas Masuk</span>
+                                    <span class="nav-label">Pemasukan Non-Siswa</span>
+                                </span>
+                            </a>
+                        </div>
+                    </details>
 
-                    <a href="{% url 'bendahara:laporan_bulanan' %}" class="nav-link {% if 'laporan_bulanan' in request.resolver_match.url_name %}nav-link-active{% endif %}">
-                        <span>
-                            <span class="nav-kicker">Laporan</span>
-                            <span class="nav-label">Bulanan</span>
-                        </span>
-                    </a>
+                    <details class="nav-group" {% if 'laporan_' in request.resolver_match.url_name %}open{% endif %}>
+                        <summary class="nav-group-trigger">
+                            <span>
+                                <span class="nav-kicker">Rekapitulasi</span>
+                                <span class="nav-label">Laporan</span>
+                            </span>
+                            <svg class="nav-group-chevron h-4 w-4" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                                <path d="m7 4 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
+                            </svg>
+                        </summary>
+                        <div class="nav-group-items">
+                            <a href="{% url 'bendahara:laporan_semester' %}" class="nav-link {% if 'laporan_semester' in request.resolver_match.url_name %}nav-link-active{% endif %}">
+                                <span>
+                                    <span class="nav-kicker">Laporan</span>
+                                    <span class="nav-label">Semester</span>
+                                </span>
+                            </a>
 
-                    <a href="{% url 'bendahara:laporan_kelas' %}" class="nav-link {% if 'laporan_kelas' in request.resolver_match.url_name %}nav-link-active{% endif %}">
-                        <span>
-                            <span class="nav-kicker">Laporan</span>
-                            <span class="nav-label">Per Kelas</span>
-                        </span>
-                    </a>
+                            <a href="{% url 'bendahara:laporan_bulanan' %}" class="nav-link {% if 'laporan_bulanan' in request.resolver_match.url_name %}nav-link-active{% endif %}">
+                                <span>
+                                    <span class="nav-kicker">Laporan</span>
+                                    <span class="nav-label">Bulanan</span>
+                                </span>
+                            </a>
 
-                    <a href="{% url 'bendahara:laporan_pondok' %}" class="nav-link {% if 'laporan_pondok' in request.resolver_match.url_name %}nav-link-active{% endif %}">
-                        <span>
-                            <span class="nav-kicker">Laporan</span>
-                            <span class="nav-label">Pondok</span>
-                        </span>
-                    </a>
+                            <a href="{% url 'bendahara:laporan_kelas' %}" class="nav-link {% if 'laporan_kelas' in request.resolver_match.url_name %}nav-link-active{% endif %}">
+                                <span>
+                                    <span class="nav-kicker">Laporan</span>
+                                    <span class="nav-label">Per Kelas</span>
+                                </span>
+                            </a>
 
-                    <a href="{% url 'bendahara:laporan_jenis_pembayaran' %}" class="nav-link {% if 'laporan_jenis_pembayaran' in request.resolver_match.url_name %}nav-link-active{% endif %}">
-                        <span>
-                            <span class="nav-kicker">Laporan</span>
-                            <span class="nav-label">Per Jenis</span>
-                        </span>
-                    </a>
+                            <a href="{% url 'bendahara:laporan_pondok' %}" class="nav-link {% if 'laporan_pondok' in request.resolver_match.url_name %}nav-link-active{% endif %}">
+                                <span>
+                                    <span class="nav-kicker">Laporan</span>
+                                    <span class="nav-label">Pondok</span>
+                                </span>
+                            </a>
 
-                    <a href="{% url 'bendahara:laporan_siswa' %}" class="nav-link {% if 'laporan_siswa' in request.resolver_match.url_name %}nav-link-active{% endif %}">
-                        <span>
-                            <span class="nav-kicker">Laporan</span>
-                            <span class="nav-label">Per Siswa</span>
-                        </span>
-                    </a>
+                            <a href="{% url 'bendahara:laporan_jenis_pembayaran' %}" class="nav-link {% if 'laporan_jenis_pembayaran' in request.resolver_match.url_name %}nav-link-active{% endif %}">
+                                <span>
+                                    <span class="nav-kicker">Laporan</span>
+                                    <span class="nav-label">Per Jenis</span>
+                                </span>
+                            </a>
 
-                    <a href="{% url 'bendahara:laporan_tunggakan' %}" class="nav-link {% if 'laporan_tunggakan' in request.resolver_match.url_name %}nav-link-active{% endif %}">
-                        <span>
-                            <span class="nav-kicker">Laporan</span>
-                            <span class="nav-label">Tunggakan</span>
-                        </span>
-                    </a>
+                            <a href="{% url 'bendahara:laporan_siswa' %}" class="nav-link {% if 'laporan_siswa' in request.resolver_match.url_name %}nav-link-active{% endif %}">
+                                <span>
+                                    <span class="nav-kicker">Laporan</span>
+                                    <span class="nav-label">Per Siswa</span>
+                                </span>
+                            </a>
+
+                            <a href="{% url 'bendahara:laporan_tunggakan' %}" class="nav-link {% if 'laporan_tunggakan' in request.resolver_match.url_name %}nav-link-active{% endif %}">
+                                <span>
+                                    <span class="nav-kicker">Laporan</span>
+                                    <span class="nav-label">Tunggakan</span>
+                                </span>
+                            </a>
+                        </div>
+                    </details>
                 </nav>
 
                 <div class="mt-5 rounded-[1.25rem] border border-white/10 bg-white/5 p-3.5 backdrop-blur">
