@@ -1,0 +1,103 @@
+{% extends 'teachers/base.html' %}
+{% load humanize %}
+
+{% block title %}Tagihan Kelas {{ guru.kelas_wali }}{% endblock %}
+
+{% block content %}
+<section class="rounded-3xl bg-gradient-to-br from-emerald-900 to-emerald-700 p-5 text-white shadow-sm sm:p-7">
+    <div class="text-xs font-bold uppercase tracking-[0.18em] text-emerald-100">Ringkasan Wali Kelas</div>
+    <h1 class="mt-2 text-2xl font-black sm:text-3xl">Kelas {{ guru.kelas_wali }}</h1>
+    <p class="mt-2 text-sm text-emerald-50">Selamat datang, {{ guru.nama }}. Informasi berikut hanya menampilkan siswa pada kelas wali Anda.</p>
+</section>
+
+<section aria-label="Ringkasan tagihan" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <article class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div class="text-xs font-semibold text-slate-500">Siswa Aktif</div>
+        <div class="mt-2 text-2xl font-black">{{ total_siswa }}</div>
+    </article>
+    <article class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div class="text-xs font-semibold text-slate-500">Total Tagihan</div>
+        <div class="mt-2 break-words text-xl font-black">Rp {{ total_tagihan|intcomma }}</div>
+    </article>
+    <article class="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 shadow-sm">
+        <div class="text-xs font-semibold text-emerald-800">Sudah Dibayar</div>
+        <div class="mt-2 break-words text-xl font-black text-emerald-900">Rp {{ total_terbayar|intcomma }}</div>
+    </article>
+    <article class="rounded-2xl border border-amber-200 bg-amber-50 p-4 shadow-sm">
+        <div class="text-xs font-semibold text-amber-900">Sisa Tagihan</div>
+        <div class="mt-2 break-words text-xl font-black text-amber-950">Rp {{ total_sisa|intcomma }}</div>
+    </article>
+</section>
+
+<section class="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+            <div class="text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">Pemantauan Kelas</div>
+            <h2 class="mt-1 text-xl font-black">Tagihan Siswa</h2>
+            <p class="mt-1 text-sm text-slate-500">Lihat status pembayaran setiap siswa pada semester terpilih.</p>
+        </div>
+        {% if semester_list %}
+            <form method="get" class="flex items-end gap-2">
+                <div>
+                    <label for="semester" class="mb-1 block text-xs font-semibold text-slate-600">Semester</label>
+                    <select id="semester" name="semester" class="min-h-11 max-w-[15rem] rounded-xl border border-slate-300 bg-white px-3 text-sm">
+                        {% for semester in semester_list %}
+                            <option value="{{ semester.pk }}" {% if selected_semester.pk == semester.pk %}selected{% endif %}>{{ semester.nama }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button type="submit" class="min-h-11 rounded-xl bg-emerald-800 px-4 text-sm font-bold text-white">Tampilkan</button>
+            </form>
+        {% endif %}
+    </div>
+
+    <div class="mt-5 space-y-3">
+        {% for row in siswa_rows %}
+            <details class="rounded-2xl border border-slate-200 bg-white">
+                <summary class="flex cursor-pointer list-none flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div class="min-w-0">
+                        <h3 class="break-words font-bold text-slate-900">{{ row.siswa.nama }}</h3>
+                        <p class="mt-1 text-xs text-slate-500">NIS {{ row.siswa.nis }} · Kelas {{ row.siswa.kelas }}</p>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 text-xs sm:min-w-72">
+                        <span class="rounded-lg bg-slate-50 px-3 py-2 text-slate-700">{{ row.tagihan_rows|length }} tagihan</span>
+                        <span class="rounded-lg px-3 py-2 font-bold {% if row.total_sisa %}bg-amber-50 text-amber-900{% else %}bg-emerald-50 text-emerald-800{% endif %}">
+                            {% if row.total_sisa %}Sisa Rp {{ row.total_sisa|intcomma }}{% else %}Lunas{% endif %}
+                        </span>
+                    </div>
+                </summary>
+                <div class="space-y-3 border-t border-slate-100 p-4">
+                    {% for bill in row.tagihan_rows %}
+                        <article class="rounded-xl bg-slate-50 p-4">
+                            <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                                <div>
+                                    <h4 class="font-semibold text-slate-900">{{ bill.tagihan.jenis.nama }}</h4>
+                                    <p class="mt-1 text-xs text-slate-500">
+                                        {{ bill.tagihan.periode|default:bill.tagihan.semester.nama }}
+                                        {% if bill.tagihan.jatuh_tempo %} · Jatuh tempo {{ bill.tagihan.jatuh_tempo|date:"d M Y" }}{% endif %}
+                                    </p>
+                                </div>
+                                <span class="w-fit rounded-full px-3 py-1 text-xs font-bold {% if bill.status == 'Lunas' %}bg-emerald-100 text-emerald-800{% elif bill.status == 'Cicilan' %}bg-amber-100 text-amber-900{% else %}bg-rose-100 text-rose-800{% endif %}">
+                                    {{ bill.status }}
+                                </span>
+                            </div>
+                            <dl class="mt-4 grid grid-cols-2 gap-3 text-xs sm:grid-cols-3">
+                                <div><dt class="text-slate-500">Tagihan</dt><dd class="mt-1 font-bold text-slate-900">Rp {{ bill.tagihan.nominal|intcomma }}</dd></div>
+                                <div><dt class="text-slate-500">Dibayar</dt><dd class="mt-1 font-bold text-emerald-800">Rp {{ bill.total_terbayar|intcomma }}</dd></div>
+                                <div><dt class="text-slate-500">Sisa</dt><dd class="mt-1 font-bold text-rose-800">Rp {{ bill.sisa|intcomma }}</dd></div>
+                            </dl>
+                        </article>
+                    {% empty %}
+                        <p class="rounded-xl border border-dashed border-slate-300 px-4 py-6 text-center text-sm text-slate-500">Belum ada tagihan untuk siswa ini pada semester terpilih.</p>
+                    {% endfor %}
+                </div>
+            </details>
+        {% empty %}
+            <div class="rounded-2xl border border-dashed border-slate-300 px-4 py-10 text-center">
+                <h3 class="font-bold text-slate-800">Belum ada siswa aktif</h3>
+                <p class="mt-1 text-sm text-slate-500">Tidak ditemukan siswa aktif pada kelas {{ guru.kelas_wali }}.</p>
+            </div>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

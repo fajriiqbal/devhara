@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#065b46">
+    <title>{% block title %}Portal Wali Kelas{% endblock %} - MTs Sunan Kalijaga Tulung</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900">
+    <header class="border-b border-slate-200 bg-white">
+        <div class="mx-auto flex min-h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+            <a href="{% url 'teachers:dashboard' %}" class="min-w-0">
+                <span class="block truncate text-sm font-black text-emerald-900">MTs Sunan Kalijaga Tulung</span>
+                <span class="block text-xs text-slate-500">Portal Wali Kelas</span>
+            </a>
+            <div class="flex items-center gap-3">
+                <span class="hidden text-right text-xs text-slate-600 sm:block">
+                    {{ request.guru_profile.nama }}<br>
+                    Wali Kelas {{ request.guru_profile.kelas_wali }}
+                </span>
+                <form method="post" action="{% url 'teachers:logout' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="min-h-10 rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">Keluar</button>
+                </form>
+            </div>
+        </div>
+    </header>
+    <main class="mx-auto max-w-6xl space-y-5 px-4 py-6 sm:px-6 sm:py-8">
+        {% if messages %}
+            <div class="space-y-2" role="status" aria-live="polite">
+                {% for message in messages %}
+                    <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">{{ message }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
+        {% block content %}{% endblock %}
+    </main>
+</body>
+</html>
