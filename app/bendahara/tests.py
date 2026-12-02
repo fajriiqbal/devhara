@@ -8,7 +8,7 @@ from django.urls import reverse
 from openpyxl import Workbook, load_workbook
 
 from teachers.models import Guru
-from .forms import PemasukanNonSiswaForm
+from .forms import DanaBOSForm, PemasukanNonSiswaForm
 from .models import (
     KasKeluar,
     KasKeluarAlokasi,
@@ -363,6 +363,153 @@ class PemasukanNonSiswaTests(TestCase):
         self.assertEqual(cash_position['sisa_target_belum_masuk'], 800)
         self.assertEqual(kas_summary['total_kas_masuk'], 700)
         self.assertEqual(kas_summary['saldo_kas'], 600)
+
+
+class DanaBOSPenerimaanTests(TestCase):
+    def setUp(self):
+        self.semester = Semester.objects.create(
+            nama='Ganjil 2026/2027',
+            tahun_ajaran='2026/2027',
+            semester='Ganjil',
+            tanggal_mulai=date(2026, 7, 1),
+            tanggal_selesai=date(2026, 12, 31),
+            aktif=True,
+        )
+        self.semester_lain = Semester.objects.create(
+            nama='Genap 2026/2027',
+            tahun_ajaran='2026/2027',
+            semester='Genap',
+            tanggal_mulai=date(2027, 1, 1),
+            tanggal_selesai=date(2027, 6, 30),
+        )
+        self.page_url = reverse('bendahara:kas_sekolah')
+
+    def post_receipt(self, *, stage, amount, reference, semester=None):
+        return self.client.post(self.page_url, {
+            'form_type': 'bos_receipt',
+            'tahap_bos': str(stage),
+            'tanggal_pemasukan': '2026-10-10',
+            'jumlah': str(amount),
+            'nomor_referensi': reference,
+            'semester': str((semester or self.semester).pk),
+            'keterangan': '',
+        })
+
+    def test_multiple_receipts_group_by_stage_and_reconcile_with_cash(self):
+        self.assertEqual(
+            self.post_receipt(stage=1, amount=3000000, reference='TRF-001').status_code,
+            302,
+        )
+        self.assertEqual(
+            self.post_receipt(stage=1, amount=2000000, reference='TRF-002').status_code,
+            302,
+        )
+        self.assertEqual(
+            self.post_receipt(stage=2, amount=5000000, reference='TRF-003').status_code,
+            302,
+        )
+        self.assertEqual(
+            self.post_receipt(
+                stage=1,
+                amount=1000000,
+                reference='TRF-GENAP',
+                semester=self.semester_lain,
+            ).status_code,
+            302,
+        )
+        pengeluaran = KasKeluar.objects.create(
+            judul='Belanja operasional BOS',
+            kategori='Operasional',
+            jumlah=1200000,
+            tanggal_pengeluaran=date(2026, 10, 11),
+            semester=self.semester,
+        )
+        KasKeluarAlokasi.objects.create(
+            kas_keluar=pengeluaran,
+            kategori_pemasukan_non_siswa='BOS',
+            nominal=1200000,
+        )
+
+        response = self.client.get(self.page_url, {'semester': self.semester.pk})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Dana BOS per Tahap')
+        self.assertContains(response, 'Tahap 1')
+        self.assertContains(response, 'TRF-001')
+        self.assertEqual(response.context['total_dana_bos'], 10000000)
+        self.assertEqual(response.context['total_dana_bos_dialokasikan'], 1200000)
+        self.assertEqual(response.context['saldo_dana_bos'], 8800000)
+        self.assertEqual(response.context['total_realisasi_masuk'], 10000000)
+        self.assertEqual(response.context['saldo_aktual'], 8800000)
+        stage_rows = {
+            row['tahap_bos']: row
+            for row in response.context['dana_bos_stage_rows']
+        }
+        self.assertEqual(stage_rows[1]['total'], 5000000)
+        self.assertEqual(stage_rows[1]['jumlah_penerimaan'], 2)
+        self.assertEqual(stage_rows[2]['total'], 5000000)
+        self.assertEqual(stage_rows[2]['jumlah_penerimaan'], 1)
+
+    def test_receipt_can_be_edited_and_generic_form_rejects_bos_category(self):
+        self.post_receipt(stage=1, amount=250000, reference='TRF-EDIT')
+        receipt = PemasukanNonSiswa.objects.get(nomor_referensi='TRF-EDIT')
+        self.assertEqual(receipt.kategori, 'BOS')
+        self.assertEqual(receipt.judul, 'Dana BOS Tahap 1')
+        self.assertRedirects(
+            self.client.get(
+                reverse('bendahara:pemasukan_non_siswa_update', args=[receipt.pk])
+            ),
+            f'{self.page_url}?edit_bos={receipt.pk}&semester={self.semester.pk}',
+            fetch_redirect_response=False,
+        )
+        edit_response = self.client.get(self.page_url, {
+            'semester': self.semester.pk,
+            'edit_bos': receipt.pk,
+        })
+        self.assertEqual(edit_response.status_code, 200)
+        self.assertEqual(edit_response.context['editing_bos_item'], receipt)
+
+        update_response = self.client.post(self.page_url, {
+            'form_type': 'bos_receipt',
+            'bos_receipt_id': str(receipt.pk),
+            'tahap_bos': '2',
+            'tanggal_pemasukan': '2026-10-12',
+            'jumlah': '275000',
+            'nomor_referensi': 'TRF-EDIT-UPDATE',
+            'semester': str(self.semester.pk),
+            'keterangan': 'Koreksi penerimaan',
+        })
+        self.assertEqual(update_response.status_code, 302)
+        receipt.refresh_from_db()
+        self.assertEqual(receipt.tahap_bos, 2)
+        self.assertEqual(receipt.jumlah, 275000)
+        self.assertEqual(receipt.kategori, 'BOS')
+        self.assertEqual(PemasukanNonSiswa.objects.filter(kategori='BOS').count(), 1)
+
+        generic_form = PemasukanNonSiswaForm(data={
+            'judul': 'Dana BOS',
+            'kategori': 'BOS',
+            'jumlah': '100000',
+            'tanggal_pemasukan': '2026-10-12',
+            'semester': str(self.semester.pk),
+            'keterangan': '',
+        })
+        self.assertFalse(generic_form.is_valid())
+        self.assertIn('kategori', generic_form.errors)
+
+    def test_form_requires_positive_stage_and_nonzero_amount(self):
+        form = DanaBOSForm(data={
+            'tahap_bos': '0',
+            'tanggal_pemasukan': '2026-10-12',
+            'jumlah': '0',
+            'nomor_referensi': '',
+            'semester': str(self.semester.pk),
+            'keterangan': '',
+        })
+
+        self.assertFalse(form.is_valid())
+        self.assertIn('tahap_bos', form.errors)
+        self.assertIn('jumlah', form.errors)
 
 
 class PembayaranReceiptTests(TestCase):

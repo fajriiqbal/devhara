@@ -20,6 +20,7 @@ from .models import (
     JenisPembayaran,
     KasKeluar,
     KasKeluarAlokasi,
+    KATEGORI_DANA_BOS,
     Pembayaran,
     PemasukanNonSiswa,
     Semester,
@@ -30,7 +31,7 @@ from .models import (
 from .forms import (
     SiswaForm, JenisPembayaranForm, PembayaranMultiForm,
     SemesterForm, BulkTagihanForm, KasKeluarForm, PembayaranEditForm,
-    PemasukanNonSiswaForm,
+    DanaBOSForm, PemasukanNonSiswaForm,
 )
 from teachers.forms import GuruAdminForm
 from teachers.models import Guru
@@ -624,8 +625,18 @@ def build_kas_keluar_display_rows(kas_keluar_items):
     return rows
 
 
-def build_kas_sekolah_page_context(*, form, selected_semester, editing_item=None):
+def build_kas_sekolah_page_context(
+    *,
+    form,
+    selected_semester,
+    editing_item=None,
+    bos_form=None,
+    editing_bos_item=None,
+):
     semester_list = Semester.objects.all()
+    if bos_form is None:
+        initial = {'semester': selected_semester.pk} if selected_semester else None
+        bos_form = DanaBOSForm(instance=editing_bos_item, initial=initial)
 
     pembayaran_queryset = Pembayaran.objects.select_related(
         'tagihan__siswa',
@@ -651,9 +662,55 @@ def build_kas_sekolah_page_context(*, form, selected_semester, editing_item=None
     pembayaran_items = list(pembayaran_queryset)
     kas_keluar_items = list(kas_keluar_queryset)
     pemasukan_non_siswa_items = list(pemasukan_non_siswa_queryset[:6])
+    bos_receipt_items = list(
+        pemasukan_non_siswa_queryset.filter(
+            kategori__iexact=KATEGORI_DANA_BOS,
+        ).order_by('tahap_bos', '-tanggal_pemasukan', '-id')
+    )
     kas_keluar_rows = build_kas_keluar_display_rows(kas_keluar_items)
     cash_position_filtered = get_cash_position_summary(selected_semester)
     cash_position_overall = get_cash_position_summary()
+
+    bos_stage_map = {}
+    for receipt in bos_receipt_items:
+        stage_key = (receipt.semester_id, receipt.tahap_bos)
+        if stage_key not in bos_stage_map:
+            bos_stage_map[stage_key] = {
+                'semester': receipt.semester,
+                'tahap_bos': receipt.tahap_bos,
+                'total': 0,
+                'jumlah_penerimaan': 0,
+                'tanggal_terakhir': receipt.tanggal_pemasukan,
+                'penerimaan': [],
+            }
+        stage_row = bos_stage_map[stage_key]
+        stage_row['total'] += receipt.jumlah
+        stage_row['jumlah_penerimaan'] += 1
+        stage_row['tanggal_terakhir'] = max(
+            stage_row['tanggal_terakhir'],
+            receipt.tanggal_pemasukan,
+        )
+        stage_row['penerimaan'].append(receipt)
+
+    dana_bos_stage_rows = sorted(
+        bos_stage_map.values(),
+        key=lambda row: (
+            -(row['semester'].tanggal_mulai.toordinal() if row['semester'] else 0),
+            row['tahap_bos'] is None,
+            row['tahap_bos'] or 0,
+        ),
+    )
+    total_dana_bos = sum(receipt.jumlah for receipt in bos_receipt_items)
+    dana_bos_dialokasikan = KasKeluarAlokasi.objects.filter(
+        kategori_pemasukan_non_siswa__iexact=KATEGORI_DANA_BOS,
+    )
+    if selected_semester:
+        dana_bos_dialokasikan = dana_bos_dialokasikan.filter(
+            kas_keluar__semester=selected_semester,
+        )
+    total_dana_bos_dialokasikan = dana_bos_dialokasikan.aggregate(
+        total=Coalesce(Sum('nominal'), 0),
+    )['total']
 
     kategori_summary_map = {}
     for item in kas_keluar_items:
@@ -766,6 +823,8 @@ def build_kas_sekolah_page_context(*, form, selected_semester, editing_item=None
     return {
         'form': form,
         'editing_item': editing_item,
+        'bos_form': bos_form,
+        'editing_bos_item': editing_bos_item,
         'allocation_form_rows': form.get_allocation_rows(),
         'available_allocation_sources': form.available_allocation_sources,
         'available_allocation_non_student_categories': form.available_non_student_categories,
@@ -793,6 +852,11 @@ def build_kas_sekolah_page_context(*, form, selected_semester, editing_item=None
         'pemasukan_non_siswa_alokasi_rows': pemasukan_non_siswa_alokasi_rows,
         'pemasukan_non_siswa_items': pemasukan_non_siswa_items,
         'jumlah_pemasukan_non_siswa': pemasukan_non_siswa_queryset.count(),
+        'dana_bos_stage_rows': dana_bos_stage_rows,
+        'jumlah_penerimaan_bos': len(bos_receipt_items),
+        'total_dana_bos': total_dana_bos,
+        'total_dana_bos_dialokasikan': total_dana_bos_dialokasikan,
+        'saldo_dana_bos': total_dana_bos - total_dana_bos_dialokasikan,
         'kategori_summary': kategori_summary[:6],
         'jenis_keuangan_rows': jenis_keuangan_rows[:8],
     }
@@ -1441,7 +1505,34 @@ def kas_sekolah(request):
     current_semester = get_current_semester(request, source='POST' if request.method == 'POST' else 'GET')
     selected_semester = current_semester
 
-    if request.method == 'POST':
+    editing_bos_item = None
+    bos_form = None
+    if request.method == 'POST' and request.POST.get('form_type') == 'bos_receipt':
+        receipt_id = request.POST.get('bos_receipt_id')
+        if receipt_id:
+            editing_bos_item = get_object_or_404(
+                PemasukanNonSiswa,
+                pk=receipt_id,
+                kategori__iexact=KATEGORI_DANA_BOS,
+            )
+        bos_form = DanaBOSForm(request.POST, instance=editing_bos_item)
+        initial = {'semester': selected_semester.pk} if selected_semester else None
+        form = KasKeluarForm(initial=initial)
+        if bos_form.is_valid():
+            with transaction.atomic():
+                pemasukan_bos = bos_form.save()
+            status_penerimaan = 'diperbarui' if editing_bos_item else 'dicatat'
+            messages.success(
+                request,
+                f"Penerimaan {pemasukan_bos.kode_pemasukan} untuk Tahap "
+                f"{pemasukan_bos.tahap_bos} berhasil {status_penerimaan}.",
+            )
+            response = redirect('bendahara:kas_sekolah')
+            if pemasukan_bos.semester:
+                response['Location'] += f'?{semester_query_param(pemasukan_bos.semester)}'
+            return response
+        messages.error(request, "Penerimaan Dana BOS belum tersimpan. Periksa kembali data Anda.")
+    elif request.method == 'POST':
         form = KasKeluarForm(request.POST)
         if form.is_valid():
             with transaction.atomic():
@@ -1470,10 +1561,28 @@ def kas_sekolah(request):
             return url
         messages.error(request, "Pengeluaran belum tersimpan. Periksa kembali data Anda.")
     else:
-        initial = {'semester': current_semester.pk} if current_semester else None
+        bos_receipt_id = request.GET.get('edit_bos')
+        if bos_receipt_id:
+            editing_bos_item = get_object_or_404(
+                PemasukanNonSiswa,
+                pk=bos_receipt_id,
+                kategori__iexact=KATEGORI_DANA_BOS,
+            )
+            if editing_bos_item.semester:
+                selected_semester = editing_bos_item.semester
+        initial = {'semester': selected_semester.pk} if selected_semester else None
         form = KasKeluarForm(initial=initial)
 
-    context = build_kas_sekolah_page_context(form=form, selected_semester=selected_semester)
+    if bos_form is None:
+        initial = {'semester': selected_semester.pk} if selected_semester else None
+        bos_form = DanaBOSForm(instance=editing_bos_item, initial=initial)
+
+    context = build_kas_sekolah_page_context(
+        form=form,
+        selected_semester=selected_semester,
+        bos_form=bos_form,
+        editing_bos_item=editing_bos_item,
+    )
     return render(request, 'bendahara/kas_sekolah.html', context)
 
 
@@ -1560,6 +1669,14 @@ def pemasukan_non_siswa_update(request, pk):
         PemasukanNonSiswa.objects.select_related('semester'),
         pk=pk,
     )
+    if pemasukan.kategori.casefold() == KATEGORI_DANA_BOS.casefold():
+        response = redirect('bendahara:kas_sekolah')
+        query = [f'edit_bos={pemasukan.pk}']
+        if pemasukan.semester:
+            query.append(semester_query_param(pemasukan.semester))
+        response['Location'] += f"?{'&'.join(query)}"
+        return response
+
     current_semester = get_current_semester(
         request,
         source='POST' if request.method == 'POST' else 'GET',

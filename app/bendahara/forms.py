@@ -5,6 +5,7 @@ from itertools import zip_longest
 from .models import (
     JenisPembayaran,
     KasKeluar,
+    KATEGORI_DANA_BOS,
     Pembayaran,
     PemasukanNonSiswa,
     Semester,
@@ -565,8 +566,84 @@ class PemasukanNonSiswaForm(forms.ModelForm):
         if active_semester:
             self.fields['semester'].initial = active_semester
 
+    def clean_kategori(self):
+        kategori = (self.cleaned_data.get('kategori') or '').strip()
+        if kategori.casefold() == KATEGORI_DANA_BOS.casefold():
+            raise forms.ValidationError(
+                'Gunakan formulir Dana BOS per Tahap di menu Kas Sekolah.'
+            )
+        return kategori
+
     def clean_jumlah(self):
         jumlah = self.cleaned_data.get('jumlah')
         if jumlah is None or jumlah <= 0:
             raise forms.ValidationError('Jumlah pemasukan harus lebih dari 0.')
         return jumlah
+
+
+class DanaBOSForm(forms.ModelForm):
+    class Meta:
+        model = PemasukanNonSiswa
+        fields = [
+            'tahap_bos',
+            'tanggal_pemasukan',
+            'jumlah',
+            'nomor_referensi',
+            'semester',
+            'keterangan',
+        ]
+        labels = {
+            'tahap_bos': 'Tahap ke-',
+            'tanggal_pemasukan': 'Tanggal diterima',
+            'jumlah': 'Nominal diterima',
+            'nomor_referensi': 'Nomor referensi / bukti',
+            'semester': 'Semester',
+            'keterangan': 'Keterangan',
+        }
+        help_texts = {
+            'nomor_referensi': 'Opsional, misalnya nomor transaksi atau bukti transfer.',
+        }
+        widgets = {
+            'tanggal_pemasukan': forms.DateInput(attrs={'type': 'date'}),
+            'keterangan': forms.Textarea(attrs={'rows': 3}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        active_semester = Semester.objects.filter(aktif=True).first()
+        self.fields['tahap_bos'].required = True
+        self.fields['tahap_bos'].widget.attrs.update({
+            'min': '1',
+            'step': '1',
+            'inputmode': 'numeric',
+            'placeholder': 'Contoh: 1',
+        })
+        self.fields['jumlah'].widget.attrs.update(
+            currency_input_attrs(placeholder='Masukkan nominal transfer')
+        )
+        self.fields['nomor_referensi'].widget.attrs.update({
+            'placeholder': 'Contoh: TRF-2026-001',
+        })
+        self.fields['semester'].queryset = Semester.objects.all().order_by('-tanggal_mulai')
+        self.fields['semester'].required = True
+        self.fields['semester'].widget.attrs.update({
+            'data-searchable': 'true',
+            'data-search-placeholder': 'Cari semester',
+        })
+        if active_semester and not self.instance.pk:
+            self.fields['semester'].initial = active_semester
+
+    def clean_jumlah(self):
+        jumlah = self.cleaned_data.get('jumlah')
+        if jumlah is None or jumlah <= 0:
+            raise forms.ValidationError('Jumlah penerimaan harus lebih dari 0.')
+        return jumlah
+
+    def save(self, commit=True):
+        instance = super().save(commit=False)
+        instance.kategori = KATEGORI_DANA_BOS
+        instance.judul = f'Dana BOS Tahap {instance.tahap_bos}'
+        if commit:
+            instance.save()
+            self.save_m2m()
+        return instance

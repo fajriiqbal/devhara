@@ -126,9 +126,15 @@
                             <td class="whitespace-nowrap px-6 py-4 text-sm font-semibold text-emerald-700">Rp {{ item.jumlah|intcomma }}</td>
                             <td class="px-6 py-4 text-sm text-slate-600">{{ item.keterangan|default:"-" }}</td>
                             <td class="px-6 py-4">
-                                <a href="{% url 'bendahara:pemasukan_non_siswa_update' item.pk %}{% if current_semester %}?semester={{ current_semester.id }}{% endif %}" class="inline-flex items-center rounded-xl bg-amber-500 px-3 py-2 text-sm font-semibold text-white hover:bg-amber-600">
-                                    Edit
-                                </a>
+                                {% if item.kategori|lower == "bos" %}
+                                    <a href="{% url 'bendahara:kas_sekolah' %}?edit_bos={{ item.pk }}{% if item.semester %}&amp;semester={{ item.semester.pk }}{% endif %}#dana-bos-form" class="inline-flex items-center rounded-xl bg-blue-700 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-800">
+                                        Kelola Tahap
+                                    </a>
+                                {% else %}
+                                    <a href="{% url 'bendahara:pemasukan_non_siswa_update' item.pk %}{% if current_semester %}?semester={{ current_semester.id }}{% endif %}" class="inline-flex items-center rounded-xl bg-amber-500 px-3 py-2 text-sm font-semibold text-white hover:bg-amber-600">
+                                        Edit
+                                    </a>
+                                {% endif %}
                             </td>
                         </tr>
                     {% empty %}

@@ -3,11 +3,15 @@ import re
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
+from django.core.validators import MinValueValidator
 from django.db import models
 from django.db import transaction
 from django.db.models import Q, Sum
 from django.db.models.functions import Coalesce
 from django.utils import timezone
+
+
+KATEGORI_DANA_BOS = 'BOS'
 
 
 class Semester(models.Model):
@@ -363,6 +367,12 @@ class PemasukanNonSiswa(models.Model):
     kategori = models.CharField(max_length=100)
     jumlah = models.IntegerField()
     tanggal_pemasukan = models.DateField(default=timezone.localdate)
+    tahap_bos = models.PositiveSmallIntegerField(
+        blank=True,
+        null=True,
+        validators=[MinValueValidator(1)],
+    )
+    nomor_referensi = models.CharField(max_length=100, blank=True, default='')
     semester = models.ForeignKey(
         Semester,
         on_delete=models.SET_NULL,
@@ -388,3 +398,9 @@ class PemasukanNonSiswa(models.Model):
         ordering = ['-tanggal_pemasukan', '-id']
         verbose_name = 'Pemasukan Non-Siswa'
         verbose_name_plural = 'Pemasukan Non-Siswa'
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(tahap_bos__isnull=True) | Q(tahap_bos__gte=1),
+                name='pemasukan_bos_stage_positive',
+            ),
+        ]
