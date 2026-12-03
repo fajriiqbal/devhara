@@ -60,6 +60,13 @@ class TeacherPortalTests(TestCase):
         self.assertTrue(self.guru.must_change_password)
         self.assertTrue(self.guru.user.is_active)
 
+    def test_teacher_login_displays_blurred_page_loader(self):
+        response = self.client.get(reverse('teachers:login'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'id="pageLoader"')
+        self.assertContains(response, 'backdrop-blur-md')
+
     def test_teacher_login_requires_password_change_before_accessing_class_data(self):
         response = self.client.post(reverse('teachers:login'), {
             'identifier': self.guru.username,

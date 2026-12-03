@@ -50,7 +50,10 @@ class StudentPortalTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, f'href="{login_url}"')
-        self.assertEqual(self.client.get(login_url).status_code, 200)
+        login_response = self.client.get(login_url)
+        self.assertEqual(login_response.status_code, 200)
+        self.assertContains(login_response, 'id="pageLoader"')
+        self.assertContains(login_response, 'backdrop-blur-md')
 
     def test_home_teacher_portal_card_links_to_teacher_login(self):
         response = self.client.get(reverse('home'))

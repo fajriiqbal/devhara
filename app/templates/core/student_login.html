@@ -11,7 +11,16 @@
     <link rel="stylesheet" href="{{ student_static_prefix }}core/css/student-portal.css">
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body class="min-h-[100svh] bg-[#f7faf8] text-[#172b22]">
+<body class="page-loading min-h-[100svh] bg-[#f7faf8] text-[#172b22]">
+    <div id="pageLoader" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-md transition duration-200">
+        <div class="flex min-w-[260px] items-center gap-4 rounded-[1.5rem] border border-white/10 bg-slate-950/92 px-6 py-5 shadow-[0_24px_60px_rgba(15,23,42,0.35)]">
+            <div class="h-12 w-12 animate-spin rounded-full border-[3px] border-slate-700 border-t-emerald-400"></div>
+            <div aria-live="polite">
+                <div class="text-base font-extrabold tracking-tight text-white">Memuat Portal Siswa</div>
+                <div class="mt-1 text-sm text-slate-300">Menyiapkan halaman...</div>
+            </div>
+        </div>
+    </div>
     <main class="grid min-h-[100svh] lg:grid-cols-[1fr_0.85fr]">
         <section class="relative hidden overflow-hidden bg-[radial-gradient(circle_at_top_left,rgba(134,239,172,0.2),transparent_38%),linear-gradient(145deg,#065b36,#087443)] p-12 text-white lg:flex lg:flex-col lg:justify-between">
             <a href="{% url 'home' %}" class="text-sm font-semibold text-emerald-100 hover:text-white">MTs Sunan Kalijaga Tulung</a>
@@ -77,5 +86,30 @@
             box-shadow: 0 0 0 3px rgba(8, 116, 67, 0.14);
         }
     </style>
+    <script>
+        (function () {
+            const pageLoader = document.getElementById('pageLoader');
+            const hideLoader = () => {
+                document.body.classList.remove('page-loading');
+                if (pageLoader) {
+                    pageLoader.classList.add('opacity-0', 'pointer-events-none');
+                }
+            };
+
+            window.addEventListener('load', hideLoader);
+            document.addEventListener('DOMContentLoaded', () => {
+                window.setTimeout(hideLoader, 120);
+            });
+
+            document.querySelectorAll('form').forEach((form) => {
+                form.addEventListener('submit', () => {
+                    document.body.classList.add('page-loading');
+                    if (pageLoader) {
+                        pageLoader.classList.remove('opacity-0', 'pointer-events-none');
+                    }
+                });
+            });
+        })();
+    </script>
 </body>
 </html>
