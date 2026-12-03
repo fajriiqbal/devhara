@@ -3,48 +3,40 @@
 
 {% block title %}Dashboard{% endblock %}
 {% block page_title %}Dashboard Bendahara{% endblock %}
-{% block page_subtitle %}Pantau kondisi pembayaran, kas sekolah, dan prioritas tindak lanjut siswa dari satu halaman kerja utama.{% endblock %}
+{% block page_subtitle %}Ringkasan keuangan dan pembayaran sekolah{% endblock %}
 
 {% block content %}
 <div class="space-y-6">
-    <section class="relative overflow-hidden rounded-3xl border border-slate-200 bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-900 text-white">
-        <div class="absolute inset-0 opacity-20" style="background-image: radial-gradient(circle at top right, #f59e0b 0, transparent 28%), radial-gradient(circle at bottom left, #10b981 0, transparent 30%);"></div>
-        <div class="relative px-6 py-8 lg:px-8 lg:py-10">
-            <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-6">
-                <div class="max-w-2xl">
-                    <p class="text-sm uppercase tracking-[0.3em] text-emerald-200">Ringkasan Operasional</p>
-                    <h3 class="mt-3 text-3xl font-bold leading-tight">Dashboard dibuat untuk kerja cepat operator, bukan sekadar lihat angka.</h3>
-                    <p class="mt-3 text-sm text-slate-200">
-                        Fokus hari ini adalah memantau sisa tagihan, transaksi terbaru, dan siswa yang perlu segera ditindaklanjuti.
-                    </p>
+    <section class="rounded-xl border border-slate-200 bg-white">
+        <div class="flex flex-col gap-5 px-5 py-5 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+                <div class="text-sm font-medium text-slate-500">{{ today|date:"l, d F Y" }}</div>
+                <h3 class="mt-1 text-2xl font-semibold tracking-tight text-slate-900">Ringkasan Keuangan Sekolah</h3>
+                <p class="mt-1 text-sm text-slate-600">
+                    Semester aktif:
+                    <span class="font-semibold text-slate-800">{{ semester_aktif.nama|default:"Belum disetel" }}</span>
+                </p>
+            </div>
+            <div class="flex flex-wrap gap-3">
+                <div class="min-w-[140px] rounded-lg border border-slate-200 px-4 py-3">
+                    <div class="text-xs font-medium text-slate-500">Transaksi hari ini</div>
+                    <div class="mt-1 text-xl font-semibold text-slate-900">{{ jumlah_transaksi_hari_ini }}</div>
                 </div>
-                <div class="grid grid-cols-2 gap-3 lg:min-w-[320px]">
-                    <div class="rounded-2xl bg-white/10 backdrop-blur px-4 py-4 border border-white/10">
-                        <div class="text-xs uppercase tracking-wide text-slate-200">Tanggal</div>
-                        <div class="mt-2 text-lg font-semibold">{{ today|date:"d M Y" }}</div>
-                    </div>
-                    <div class="rounded-2xl bg-white/10 backdrop-blur px-4 py-4 border border-white/10">
-                        <div class="text-xs uppercase tracking-wide text-slate-200">Transaksi Hari Ini</div>
-                        <div class="mt-2 text-lg font-semibold">{{ jumlah_transaksi_hari_ini }}</div>
-                    </div>
-                    <div class="rounded-2xl bg-white/10 backdrop-blur px-4 py-4 border border-white/10 col-span-2">
-                        <div class="text-xs uppercase tracking-wide text-slate-200">Semester Aktif</div>
-                        <div class="mt-2 text-2xl font-bold">{{ semester_aktif.nama|default:"Belum disetel" }}</div>
-                    </div>
-                </div>
+                <a href="{% url 'bendahara:kas_sekolah' %}{% if semester_aktif %}?semester={{ semester_aktif.id }}{% endif %}" class="inline-flex items-center justify-center rounded-lg border border-slate-300 px-4 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">
+                    Lihat kas sekolah
+                </a>
             </div>
         </div>
     </section>
 
     {% if dashboard_notifications %}
-    <section class="rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
+    <section class="rounded-xl border border-amber-200 bg-amber-50/60 px-5 py-4">
         <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div>
-                <div class="text-xs font-bold uppercase tracking-[0.22em] text-slate-400">Pusat Notifikasi</div>
-                <h3 class="mt-1 text-lg font-semibold text-slate-900">Prioritas operasional setelah login</h3>
-                <p class="mt-1 text-sm text-slate-500">Notifikasi penting ditampilkan sebagai popup tengah agar lebih mudah dibaca dan bisa ditutup kapan saja.</p>
+                <h3 class="text-base font-semibold text-slate-900">Perlu diperiksa</h3>
+                <p class="mt-1 text-sm text-slate-600">Ada {{ dashboard_notifications|length }} pemberitahuan terkait operasional bendahara.</p>
             </div>
-            <button type="button" data-popup-open="dashboardNotificationPopup" class="inline-flex items-center justify-center rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800">
+            <button type="button" data-popup-open="dashboardNotificationPopup" class="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">
                 Lihat Notifikasi
             </button>
         </div>
@@ -54,9 +46,8 @@
         <div class="max-h-[84vh] w-full max-w-4xl overflow-hidden rounded-[1.8rem] border border-white/10 bg-white shadow-[0_28px_90px_rgba(15,23,42,0.22)]">
             <div class="flex items-start justify-between gap-4 border-b border-slate-200 px-6 py-5">
                 <div>
-                    <div class="text-xs font-bold uppercase tracking-[0.22em] text-slate-400">Ringkasan Prioritas</div>
-                    <h3 class="mt-2 text-2xl font-bold tracking-tight text-slate-900">Notifikasi penting bendahara</h3>
-                    <p class="mt-2 text-sm leading-7 text-slate-500">Fokus utama hari ini dirangkum di satu tampilan agar operator bisa langsung menentukan tindak lanjut.</p>
+                    <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Dashboard Bendahara</div>
+                    <h3 class="mt-1 text-xl font-semibold text-slate-900">Pemberitahuan</h3>
                 </div>
                 <button type="button" data-popup-close="dashboardNotificationPopup" class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700">
                     <span class="text-lg leading-none">&times;</span>
@@ -65,7 +56,7 @@
             <div class="max-h-[calc(84vh-96px)] overflow-y-auto px-6 py-5">
                 <div class="grid gap-4 md:grid-cols-2">
                     {% for item in dashboard_notifications %}
-                    <article class="rounded-[1.4rem] border p-5 shadow-sm
+                    <article class="rounded-xl border p-5
                         {% if item.tone == 'danger' %}border-rose-200 bg-rose-50
                         {% elif item.tone == 'warning' %}border-amber-200 bg-amber-50
                         {% elif item.tone == 'success' %}border-emerald-200 bg-emerald-50
@@ -77,7 +68,10 @@
                                     {% elif item.tone == 'warning' %}text-amber-600
                                     {% elif item.tone == 'success' %}text-emerald-600
                                     {% else %}text-sky-600{% endif %}">
-                                    Notifikasi Penting
+                                    {% if item.tone == 'danger' %}Perlu ditangani
+                                    {% elif item.tone == 'warning' %}Perlu diperiksa
+                                    {% elif item.tone == 'success' %}Informasi
+                                    {% else %}Pemberitahuan{% endif %}
                                 </div>
                                 <h4 class="mt-2 text-lg font-semibold text-slate-900">{{ item.title }}</h4>
                                 <p class="mt-2 text-sm leading-7 text-slate-600">{{ item.description }}</p>
@@ -96,59 +90,42 @@
     </div>
     {% endif %}
 
-    <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <div class="text-xs uppercase tracking-wide text-slate-500">Siswa Aktif</div>
-            <div class="mt-3 flex items-end justify-between">
-                <div class="text-3xl font-bold text-slate-900">{{ total_siswa_aktif }}</div>
-                <div class="rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-700">Basis Data</div>
-            </div>
-            <p class="mt-3 text-sm text-slate-500">Jumlah siswa aktif yang bisa diproses tagihan dan pembayarannya.</p>
+    <section class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div class="rounded-xl border border-slate-200 bg-white p-5">
+            <div class="text-sm font-medium text-slate-600">Siswa Aktif</div>
+            <div class="mt-2 text-2xl font-semibold tabular-nums text-slate-900">{{ total_siswa_aktif }}</div>
         </div>
 
-        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <div class="text-xs uppercase tracking-wide text-slate-500">Jenis Pembayaran</div>
-            <div class="mt-3 flex items-end justify-between">
-                <div class="text-3xl font-bold text-slate-900">{{ total_jenis_pembayaran_aktif }}</div>
-                <div class="rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-700">Aktif</div>
-            </div>
-            <p class="mt-3 text-sm text-slate-500">Jenis pembayaran yang sedang dipakai untuk membuat tagihan siswa.</p>
+        <div class="rounded-xl border border-slate-200 bg-white p-5">
+            <div class="text-sm font-medium text-slate-600">Jenis Pembayaran Aktif</div>
+            <div class="mt-2 text-2xl font-semibold tabular-nums text-slate-900">{{ total_jenis_pembayaran_aktif }}</div>
         </div>
 
-        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <div class="text-xs uppercase tracking-wide text-slate-500">Total Nilai Tagihan</div>
-            <div class="mt-3 flex items-end justify-between">
-                <div class="text-3xl font-bold text-slate-900">Rp {{ total_tagihan_nominal|intcomma }}</div>
-                <div class="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-700">{{ total_tagihan }} item</div>
-            </div>
-            <p class="mt-3 text-sm text-slate-500">Akumulasi nilai semua tagihan yang sudah dibuat di sistem.</p>
+        <div class="rounded-xl border border-slate-200 bg-white p-5">
+            <div class="text-sm font-medium text-slate-600">Nilai Tagihan</div>
+            <div class="mt-2 text-2xl font-semibold tabular-nums text-slate-900">Rp {{ total_tagihan_nominal|intcomma }}</div>
+            <div class="mt-1 text-xs text-slate-500">{{ total_tagihan }} tagihan</div>
         </div>
 
-        <div class="rounded-2xl border border-red-200 bg-red-50 p-5 shadow-sm">
-            <div class="text-xs uppercase tracking-wide text-red-500">Tunggakan Aktif</div>
-            <div class="mt-3 flex items-end justify-between">
-                <div class="text-3xl font-bold text-red-700">Rp {{ total_tunggakan|intcomma }}</div>
-                <div class="rounded-full bg-white px-3 py-1 text-xs font-semibold text-red-700">{{ jumlah_siswa_nunggak }} siswa</div>
-            </div>
-            <p class="mt-3 text-sm text-red-600">Nilai ini perlu dipantau karena masih belum lunas.</p>
+        <div class="rounded-xl border border-rose-200 bg-white p-5">
+            <div class="text-sm font-medium text-rose-700">Tunggakan Aktif</div>
+            <div class="mt-2 text-2xl font-semibold tabular-nums text-rose-700">Rp {{ total_tunggakan|intcomma }}</div>
+            <div class="mt-1 text-xs text-slate-500">{{ jumlah_siswa_nunggak }} siswa</div>
         </div>
     </section>
 
-    <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div class="rounded-2xl border border-emerald-200 bg-white p-5 shadow-sm">
-            <div class="text-xs uppercase tracking-wide text-slate-500">Kas Masuk Semester</div>
-            <div class="mt-3 text-2xl font-bold text-emerald-700">Rp {{ total_kas_masuk_semester|intcomma }}</div>
-            <p class="mt-2 text-sm text-slate-500">Pembayaran siswa dan pemasukan non-siswa pada semester aktif.</p>
+    <section class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div class="rounded-xl border border-slate-200 bg-white p-5">
+            <div class="text-sm font-medium text-slate-600">Kas Masuk Semester</div>
+            <div class="mt-2 text-xl font-semibold tabular-nums text-emerald-700">Rp {{ total_kas_masuk_semester|intcomma }}</div>
         </div>
-        <div class="rounded-2xl border border-red-200 bg-white p-5 shadow-sm">
-            <div class="text-xs uppercase tracking-wide text-slate-500">Kas Keluar Semester</div>
-            <div class="mt-3 text-2xl font-bold text-red-700">Rp {{ total_kas_keluar_semester|intcomma }}</div>
-            <p class="mt-2 text-sm text-slate-500">Pengeluaran yang sudah dicatat bendahara.</p>
+        <div class="rounded-xl border border-slate-200 bg-white p-5">
+            <div class="text-sm font-medium text-slate-600">Kas Keluar Semester</div>
+            <div class="mt-2 text-xl font-semibold tabular-nums text-rose-700">Rp {{ total_kas_keluar_semester|intcomma }}</div>
         </div>
-        <a href="{% url 'bendahara:kas_sekolah' %}{% if semester_aktif %}?semester={{ semester_aktif.id }}{% endif %}" class="rounded-2xl border border-blue-200 bg-[linear-gradient(135deg,rgba(37,99,235,0.08),rgba(16,185,129,0.08))] p-5 shadow-sm hover:bg-blue-50/80 transition">
-            <div class="text-xs uppercase tracking-wide text-slate-500">Saldo Kas Semester</div>
-            <div class="mt-3 text-2xl font-bold {% if saldo_kas_semester >= 0 %}text-blue-700{% else %}text-red-700{% endif %}">Rp {{ saldo_kas_semester|intcomma }}</div>
-            <p class="mt-2 text-sm text-slate-600">Buka menu Kas Sekolah untuk mencatat pengeluaran baru.</p>
+        <a href="{% url 'bendahara:kas_sekolah' %}{% if semester_aktif %}?semester={{ semester_aktif.id }}{% endif %}" class="rounded-xl border border-slate-200 bg-white p-5 transition hover:border-slate-300 hover:bg-slate-50">
+            <div class="text-sm font-medium text-slate-600">Saldo Kas Semester</div>
+            <div class="mt-2 text-xl font-semibold tabular-nums {% if saldo_kas_semester >= 0 %}text-slate-900{% else %}text-rose-700{% endif %}">Rp {{ saldo_kas_semester|intcomma }}</div>
         </a>
     </section>
 
@@ -156,7 +133,7 @@
         <div class="px-6 py-5 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
             <div>
                 <h3 class="text-lg font-semibold text-slate-900">Monitor per Jenis Pembayaran</h3>
-                <p class="text-sm text-slate-500">Buka laporan khusus untuk SPP, UHB, dan jenis lain tanpa mencari manual.</p>
+                <p class="text-sm text-slate-500">Ringkasan pembayaran dan sisa tagihan berdasarkan jenis.</p>
             </div>
             <a href="{% url 'bendahara:laporan_jenis_pembayaran' %}{% if semester_aktif %}?semester={{ semester_aktif.id }}{% endif %}" class="text-sm font-medium text-emerald-700 hover:text-emerald-800">
                 Buka Laporan Jenis
@@ -164,7 +141,7 @@
         </div>
         <div class="p-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {% for item in jenis_dashboard_cards %}
-                <a href="{% url 'bendahara:laporan_jenis_pembayaran' %}?jenis={{ item.jenis.id }}{% if semester_aktif %}&semester={{ semester_aktif.id }}{% endif %}" class="rounded-2xl border border-slate-200 bg-slate-50 hover:bg-blue-50/70 transition p-5">
+                <a href="{% url 'bendahara:laporan_jenis_pembayaran' %}?jenis={{ item.jenis.id }}{% if semester_aktif %}&semester={{ semester_aktif.id }}{% endif %}" class="rounded-xl border border-slate-200 bg-white p-5 transition hover:border-emerald-300 hover:bg-emerald-50/30">
                     <div class="flex items-start justify-between gap-3">
                         <div>
                             <div class="text-xs uppercase tracking-wide text-slate-400">Jenis Pembayaran</div>
@@ -194,7 +171,7 @@
     </section>
 
     <section class="grid grid-cols-1 xl:grid-cols-2 gap-6">
-        <div class="rounded-2xl border border-red-200 bg-white shadow-sm overflow-hidden">
+        <div class="rounded-xl border border-slate-200 bg-white overflow-hidden">
             <div class="px-6 py-5 border-b border-red-100 flex items-center justify-between gap-4">
                 <div>
                     <h3 class="text-lg font-semibold text-slate-900">Tagihan Kurang Bayar</h3>
@@ -229,7 +206,7 @@
             </div>
         </div>
 
-        <div class="rounded-2xl border border-emerald-200 bg-white shadow-sm overflow-hidden">
+        <div class="rounded-xl border border-slate-200 bg-white overflow-hidden">
             <div class="px-6 py-5 border-b border-emerald-100 flex items-center justify-between gap-4">
                 <div>
                     <h3 class="text-lg font-semibold text-slate-900">Tagihan Sudah Dibayar</h3>
@@ -271,44 +248,43 @@
 
     <section class="grid grid-cols-1 xl:grid-cols-[1.2fr_0.8fr] gap-6">
         <div class="space-y-6">
-            <div class="rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <div class="rounded-xl border border-slate-200 bg-white">
                 <div class="px-6 py-5 border-b border-slate-200 flex items-center justify-between gap-4">
                     <div>
                         <h3 class="text-lg font-semibold text-slate-900">Aksi Cepat</h3>
-                        <p class="text-sm text-slate-500">Alur kerja paling sering dipakai operator setiap hari.</p>
+                        <p class="text-sm text-slate-500">Buka pencatatan yang umum digunakan.</p>
                     </div>
-                    <div class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">Workflow</div>
                 </div>
                 <div class="p-6 grid sm:grid-cols-2 gap-4">
-                    <a href="{% url 'bendahara:siswa_create' %}" class="group rounded-2xl bg-blue-600 p-5 text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-blue-700">
-                        <div class="text-xs uppercase tracking-wide text-blue-100">Mulai Data</div>
-                        <div class="mt-2 text-xl font-semibold">Tambah Siswa</div>
-                        <p class="mt-2 text-sm text-blue-100">Dipakai saat ada siswa baru yang akan diproses keuangan.</p>
+                    <a href="{% url 'bendahara:siswa_create' %}" class="group rounded-xl border border-slate-200 bg-white p-5 transition hover:border-emerald-300 hover:bg-emerald-50/30">
+                        <div class="text-xs font-medium text-slate-500">Data siswa</div>
+                        <div class="mt-2 text-base font-semibold text-slate-900">Tambah Siswa</div>
+                        <p class="mt-1 text-sm text-slate-600">Daftarkan siswa baru.</p>
                     </a>
-                    <a href="{% url 'bendahara:jenis_pembayaran_create' %}" class="group rounded-2xl bg-emerald-600 p-5 text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-emerald-700">
-                        <div class="text-xs uppercase tracking-wide text-emerald-100">Master</div>
-                        <div class="mt-2 text-xl font-semibold">Tambah Jenis</div>
-                        <p class="mt-2 text-sm text-emerald-100">Buat komponen pembayaran seperti SPP, daftar ulang, atau seragam.</p>
+                    <a href="{% url 'bendahara:jenis_pembayaran_create' %}" class="group rounded-xl border border-slate-200 bg-white p-5 transition hover:border-emerald-300 hover:bg-emerald-50/30">
+                        <div class="text-xs font-medium text-slate-500">Pengaturan tagihan</div>
+                        <div class="mt-2 text-base font-semibold text-slate-900">Tambah Jenis Pembayaran</div>
+                        <p class="mt-1 text-sm text-slate-600">Atur jenis biaya sekolah.</p>
                     </a>
-                    <a href="{% url 'bendahara:tagihan_create' %}{% if semester_aktif %}?semester={{ semester_aktif.id }}{% endif %}" class="group rounded-2xl bg-amber-500 p-5 text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-amber-600">
-                        <div class="text-xs uppercase tracking-wide text-amber-100">Penagihan</div>
-                        <div class="mt-2 text-xl font-semibold">Kelola Tagihan</div>
-                        <p class="mt-2 text-sm text-amber-100">Atur nominal, periode, jatuh tempo, dan status tagihan siswa.</p>
+                    <a href="{% url 'bendahara:tagihan_create' %}{% if semester_aktif %}?semester={{ semester_aktif.id }}{% endif %}" class="group rounded-xl border border-slate-200 bg-white p-5 transition hover:border-emerald-300 hover:bg-emerald-50/30">
+                        <div class="text-xs font-medium text-slate-500">Tagihan siswa</div>
+                        <div class="mt-2 text-base font-semibold text-slate-900">Kelola Tagihan</div>
+                        <p class="mt-1 text-sm text-slate-600">Buat dan perbarui tagihan.</p>
                     </a>
-                    <a href="{% url 'bendahara:pembayaran_create' %}{% if semester_aktif %}?semester={{ semester_aktif.id }}{% endif %}" class="group rounded-2xl bg-slate-900 p-5 text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-slate-800">
-                        <div class="text-xs uppercase tracking-wide text-slate-300">Kas Masuk</div>
-                        <div class="mt-2 text-xl font-semibold">Input Pembayaran</div>
-                        <p class="mt-2 text-sm text-slate-300">Catat pembayaran dan otomatis kurangi sisa tagihan siswa.</p>
+                    <a href="{% url 'bendahara:pembayaran_create' %}{% if semester_aktif %}?semester={{ semester_aktif.id }}{% endif %}" class="group rounded-xl border border-slate-200 bg-white p-5 transition hover:border-emerald-300 hover:bg-emerald-50/30">
+                        <div class="text-xs font-medium text-slate-500">Pembayaran siswa</div>
+                        <div class="mt-2 text-base font-semibold text-slate-900">Input Pembayaran</div>
+                        <p class="mt-1 text-sm text-slate-600">Catat pembayaran tagihan.</p>
                     </a>
-                    <a href="{% url 'bendahara:pemasukan_non_siswa' %}{% if semester_aktif %}?semester={{ semester_aktif.id }}{% endif %}" class="group rounded-2xl bg-teal-700 p-5 text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-teal-800">
-                        <div class="text-xs uppercase tracking-wide text-teal-100">Kas Masuk</div>
-                        <div class="mt-2 text-xl font-semibold">Pemasukan Non-Siswa</div>
-                        <p class="mt-2 text-sm text-teal-100">Catat pemasukan sekolah yang tidak terkait tagihan siswa.</p>
+                    <a href="{% url 'bendahara:pemasukan_non_siswa' %}{% if semester_aktif %}?semester={{ semester_aktif.id }}{% endif %}" class="group rounded-xl border border-slate-200 bg-white p-5 transition hover:border-emerald-300 hover:bg-emerald-50/30">
+                        <div class="text-xs font-medium text-slate-500">Kas masuk</div>
+                        <div class="mt-2 text-base font-semibold text-slate-900">Pemasukan Non-Siswa</div>
+                        <p class="mt-1 text-sm text-slate-600">Catat pemasukan sekolah lainnya.</p>
                     </a>
                 </div>
             </div>
 
-            <div class="rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <div class="rounded-xl border border-slate-200 bg-white">
                 <div class="px-6 py-5 border-b border-slate-200 flex items-center justify-between gap-4">
                     <div>
                         <h3 class="text-lg font-semibold text-slate-900">Pembayaran Terbaru</h3>
