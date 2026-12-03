@@ -10,99 +10,82 @@
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
 
-<body class="page-loading min-h-screen bg-[radial-gradient(circle_at_top_left,rgba(16,185,129,0.16),transparent_28%),radial-gradient(circle_at_top_right,rgba(59,130,246,0.16),transparent_28%),linear-gradient(180deg,#f8fafc_0%,#eef2ff_100%)] text-slate-800">
-    <div id="pageLoader" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-md transition duration-200">
-        <div class="flex min-w-[260px] items-center gap-4 rounded-[1.5rem] border border-white/10 bg-slate-950/92 px-6 py-5 shadow-[0_24px_60px_rgba(15,23,42,0.35)]">
-            <div class="h-12 w-12 animate-spin rounded-full border-[3px] border-slate-700 border-t-emerald-400"></div>
+<body class="page-loading min-h-screen bg-slate-50 text-slate-800">
+    <div id="pageLoader" class="fixed inset-0 z-50 flex items-center justify-center bg-white transition duration-200">
+        <div class="flex min-w-[240px] items-center gap-4 border border-slate-200 bg-white px-5 py-4">
+            <div class="h-8 w-8 animate-spin rounded-full border-2 border-slate-200 border-t-emerald-700"></div>
             <div>
-                <div class="text-base font-extrabold tracking-tight text-white">Memuat halaman</div>
-                <div class="mt-1 text-sm text-slate-300">Menyiapkan portal sistem sekolah...</div>
+                <div class="text-sm font-semibold text-slate-900">Memuat portal</div>
+                <div class="mt-1 text-xs text-slate-500">MTs Sunan Kalijaga</div>
             </div>
         </div>
     </div>
 
-    <div class="max-w-7xl mx-auto px-6 py-10 lg:py-14">
-        <div class="grid gap-8 xl:grid-cols-[1.05fr_0.95fr] items-start">
-            <section class="rounded-[2rem] border border-slate-200 bg-white/90 backdrop-blur p-8 lg:p-10 shadow-[0_24px_70px_rgba(15,23,42,0.08)]">
-                <div class="inline-flex items-center rounded-full bg-emerald-100 px-4 py-2 text-sm font-semibold text-emerald-700">
-                    Portal Akses Sistem Sekolah
+    <main class="mx-auto max-w-6xl px-5 py-8 sm:px-8 sm:py-12">
+        <header class="border-b border-slate-200 pb-7 sm:pb-9">
+            <div class="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                    <p class="text-sm font-semibold text-emerald-800">MTs Sunan Kalijaga</p>
+                    <h1 class="mt-2 text-3xl font-semibold tracking-tight text-slate-950 sm:text-4xl">Portal Sekolah</h1>
+                    <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
+                        Pilih layanan sesuai kebutuhan Anda.
+                    </p>
                 </div>
-                <h1 class="mt-6 text-4xl lg:text-5xl font-black tracking-tight text-slate-900">
-                    MTs Sunan Kalijaga
-                </h1>
-                <p class="mt-4 max-w-2xl text-lg leading-8 text-slate-600">
-                    Pilih portal sesuai peran Anda. Halaman ini dibuat agar akses ke bendahara, admin, guru,
-                    dan monitoring keuangan sekolah terasa lebih rapi, cepat, dan mudah dipahami.
-                </p>
-
-                <div class="mt-8 grid gap-4 md:grid-cols-2">
-                    <a href="{% url 'student_login' %}" class="group rounded-[1.6rem] border border-teal-200 bg-[linear-gradient(135deg,rgba(20,184,166,0.12),rgba(13,148,136,0.08))] p-6 transition hover:-translate-y-1 hover:shadow-lg">
-                        <div class="text-xs font-bold uppercase tracking-[0.22em] text-teal-600">Siswa</div>
-                        <div class="mt-3 text-2xl font-bold text-slate-900">Portal Siswa</div>
-                        <p class="mt-3 text-sm leading-7 text-slate-600">Cek rincian tagihan dan riwayat pembayaran dengan akun pribadi.</p>
-                        <div class="mt-5 inline-flex items-center text-sm font-semibold text-teal-700">Masuk Portal Siswa</div>
-                    </a>
-
-                    <a href="/bendahara/login/" class="group rounded-[1.6rem] border border-emerald-200 bg-[linear-gradient(135deg,rgba(16,185,129,0.12),rgba(5,150,105,0.08))] p-6 transition hover:-translate-y-1 hover:shadow-lg">
-                        <div class="text-xs font-bold uppercase tracking-[0.22em] text-emerald-600">Operasional</div>
-                        <div class="mt-3 text-2xl font-bold text-slate-900">Portal Bendahara</div>
-                        <p class="mt-3 text-sm leading-7 text-slate-600">Kelola tagihan, pembayaran, laporan, dan kas sekolah.</p>
-                        <div class="mt-5 inline-flex items-center text-sm font-semibold text-emerald-700">Masuk Bendahara</div>
-                    </a>
-
-                    <a href="/admin/" class="group rounded-[1.6rem] border border-blue-200 bg-[linear-gradient(135deg,rgba(59,130,246,0.12),rgba(29,78,216,0.08))] p-6 transition hover:-translate-y-1 hover:shadow-lg">
-                        <div class="text-xs font-bold uppercase tracking-[0.22em] text-blue-600">Master Sistem</div>
-                        <div class="mt-3 text-2xl font-bold text-slate-900">Portal Admin</div>
-                        <p class="mt-3 text-sm leading-7 text-slate-600">Akses pengelolaan sistem dan konfigurasi melalui admin site.</p>
-                        <div class="mt-5 inline-flex items-center text-sm font-semibold text-blue-700">Masuk Admin</div>
-                    </a>
-
-                    <a href="{% url 'teachers:login' %}" class="group rounded-[1.6rem] border border-violet-200 bg-[linear-gradient(135deg,rgba(139,92,246,0.12),rgba(99,102,241,0.08))] p-6 transition hover:-translate-y-1 hover:shadow-lg focus:outline-none focus:ring-4 focus:ring-violet-200">
-                        <div class="text-xs font-bold uppercase tracking-[0.22em] text-slate-500">Akademik</div>
-                        <div class="mt-3 text-2xl font-bold text-slate-900">Portal Guru</div>
-                        <p class="mt-3 text-sm leading-7 text-slate-600">Pantau tagihan dan status pembayaran siswa di kelas wali Anda.</p>
-                        <div class="mt-5 inline-flex items-center text-sm font-semibold text-violet-700">Masuk Portal Guru</div>
-                    </a>
-
-                    <a href="{% url 'monitoring_bendahara' %}" class="group rounded-[1.6rem] border border-amber-200 bg-[linear-gradient(135deg,rgba(245,158,11,0.12),rgba(249,115,22,0.08))] p-6 transition hover:-translate-y-1 hover:shadow-lg">
-                        <div class="text-xs font-bold uppercase tracking-[0.22em] text-amber-600">Read Only</div>
-                        <div class="mt-3 text-2xl font-bold text-slate-900">Monitoring Keuangan</div>
-                        <p class="mt-3 text-sm leading-7 text-slate-600">Lihat ringkasan penting sistem bendahara tanpa menu input atau CRUD.</p>
-                        <div class="mt-5 inline-flex items-center text-sm font-semibold text-amber-700">Buka Monitoring</div>
-                    </a>
+                <div class="shrink-0 border-l-2 border-emerald-700 pl-4 sm:text-right sm:border-l-0 sm:border-r-2 sm:pl-0 sm:pr-4">
+                    <div class="text-xs font-medium uppercase tracking-wide text-slate-500">Semester aktif</div>
+                    <div class="mt-1 text-sm font-semibold text-slate-800">{{ semester_aktif.nama|default:"Belum disetel" }}</div>
                 </div>
-            </section>
+            </div>
+        </header>
 
-            <section class="space-y-6">
-                <div class="rounded-[2rem] border border-slate-200 bg-slate-900 text-white p-8 shadow-[0_24px_70px_rgba(15,23,42,0.16)]">
-                    <div class="text-xs font-bold uppercase tracking-[0.22em] text-emerald-300">Ringkasan Cepat</div>
-                    <h2 class="mt-4 text-2xl font-bold">Akses dibagi berdasarkan kebutuhan kerja</h2>
-                    <div class="mt-6 grid gap-4 sm:grid-cols-2">
-                        <div class="rounded-2xl border border-white/10 bg-white/5 px-5 py-4">
-                            <div class="text-xs uppercase tracking-wide text-slate-300">Bendahara</div>
-                            <div class="mt-2 text-lg font-semibold">{{ semester_aktif.nama|default:"Belum ada semester aktif" }}</div>
-                            <div class="mt-2 text-sm text-slate-300">Portal utama untuk keuangan sekolah.</div>
-                        </div>
-                        <div class="rounded-2xl border border-white/10 bg-white/5 px-5 py-4">
-                            <div class="text-xs uppercase tracking-wide text-slate-300">Monitoring</div>
-                            <div class="mt-2 text-lg font-semibold">Mode baca-saja</div>
-                            <div class="mt-2 text-sm text-slate-300">Aman untuk pimpinan, guru, atau pengawas internal.</div>
-                        </div>
-                    </div>
-                </div>
+        <section class="mt-7 sm:mt-9" aria-labelledby="portal-list-heading">
+            <div class="mb-4 flex items-baseline justify-between gap-4">
+                <h2 id="portal-list-heading" class="text-lg font-semibold text-slate-900">Pilih portal</h2>
+                <span class="text-sm text-slate-500">5 layanan</span>
+            </div>
 
-                <div class="rounded-[2rem] border border-slate-200 bg-white/90 p-8 shadow-[0_24px_70px_rgba(15,23,42,0.06)]">
-                    <div class="text-xs font-bold uppercase tracking-[0.22em] text-slate-400">Yang Akan Dilihat</div>
-                    <div class="mt-4 space-y-3 text-sm leading-7 text-slate-600">
-                        <div>1. Semester aktif dan kondisi pembayaran sekolah.</div>
-                        <div>2. Ringkasan target pemasukan, realisasi pembayaran, pengeluaran, dan saldo.</div>
-                        <div>3. Rekap per jenis pembayaran, per pondok, dan siswa yang masih menunggak.</div>
-                        <div>4. Aktivitas pembayaran terbaru tanpa tombol tambah, edit, atau hapus.</div>
-                    </div>
-                </div>
-            </section>
-        </div>
-    </div>
+            <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                <a href="{% url 'student_login' %}" class="group flex min-h-44 flex-col rounded-lg border border-slate-200 bg-white p-5 transition hover:border-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2">
+                    <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Siswa</div>
+                    <div class="mt-2 text-lg font-semibold text-slate-900">Portal Siswa</div>
+                    <p class="mt-2 text-sm leading-6 text-slate-600">Lihat tagihan dan riwayat pembayaran.</p>
+                    <div class="mt-auto pt-5 text-sm font-semibold text-emerald-800">Masuk Portal Siswa</div>
+                </a>
+
+                <a href="/bendahara/login/" class="group flex min-h-44 flex-col rounded-lg border border-slate-200 bg-white p-5 transition hover:border-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2">
+                    <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Keuangan</div>
+                    <div class="mt-2 text-lg font-semibold text-slate-900">Portal Bendahara</div>
+                    <p class="mt-2 text-sm leading-6 text-slate-600">Kelola tagihan, pembayaran, dan kas sekolah.</p>
+                    <div class="mt-auto pt-5 text-sm font-semibold text-emerald-800">Masuk Bendahara</div>
+                </a>
+
+                <a href="{% url 'teachers:login' %}" class="group flex min-h-44 flex-col rounded-lg border border-slate-200 bg-white p-5 transition hover:border-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2">
+                    <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Wali Kelas</div>
+                    <div class="mt-2 text-lg font-semibold text-slate-900">Portal Guru</div>
+                    <p class="mt-2 text-sm leading-6 text-slate-600">Pantau tagihan dan pembayaran siswa di kelas Anda.</p>
+                    <div class="mt-auto pt-5 text-sm font-semibold text-emerald-800">Masuk Portal Guru</div>
+                </a>
+
+                <a href="{% url 'monitoring_bendahara' %}" class="group flex min-h-44 flex-col rounded-lg border border-slate-200 bg-white p-5 transition hover:border-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2">
+                    <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Baca saja</div>
+                    <div class="mt-2 text-lg font-semibold text-slate-900">Monitoring Keuangan</div>
+                    <p class="mt-2 text-sm leading-6 text-slate-600">Lihat ringkasan dan aktivitas keuangan sekolah.</p>
+                    <div class="mt-auto pt-5 text-sm font-semibold text-emerald-800">Buka Monitoring</div>
+                </a>
+
+                <a href="/admin/" class="group flex min-h-44 flex-col rounded-lg border border-slate-200 bg-white p-5 transition hover:border-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2">
+                    <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Administrasi</div>
+                    <div class="mt-2 text-lg font-semibold text-slate-900">Portal Admin</div>
+                    <p class="mt-2 text-sm leading-6 text-slate-600">Kelola konfigurasi dan data sistem.</p>
+                    <div class="mt-auto pt-5 text-sm font-semibold text-emerald-800">Masuk Admin</div>
+                </a>
+            </div>
+        </section>
+
+        <footer class="mt-10 border-t border-slate-200 pt-4 text-xs text-slate-500">
+            MTs Sunan Kalijaga
+        </footer>
+    </main>
     <script>
         (function () {
             const hideLoader = () => {
