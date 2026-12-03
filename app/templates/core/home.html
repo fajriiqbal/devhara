@@ -1,106 +1,686 @@
+```html
 <!DOCTYPE html>
 <html lang="id">
 <head>
     {% load static %}
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Portal Akses - MTs Sunan Kalijaga</title>
+
+    <meta name="theme-color" content="#f8faf9">
+    <title>Portal Sekolah - MTs Sunan Kalijaga</title>
+
     <link rel="icon" type="image/svg+xml" href="{% static 'favicon.svg' %}">
     <link rel="shortcut icon" href="{% static 'favicon.svg' %}">
+
     <script src="https://cdn.tailwindcss.com"></script>
+
+    <style>
+        :root {
+            --green: #176b4d;
+            --green-dark: #104c38;
+            --ink: #17251f;
+            --muted: #718078;
+            --line: #e4eae6;
+            --paper: #f8faf9;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            background: var(--paper);
+            color: var(--ink);
+            overflow-x: hidden;
+            font-family: Inter, -apple-system, BlinkMacSystemFont,
+                "Segoe UI", sans-serif;
+        }
+
+        /* Background parallax */
+        .parallax-scene {
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
+        .parallax-shape {
+            position: absolute;
+            border-radius: 50%;
+            will-change: transform;
+        }
+
+        .shape-one {
+            width: 440px;
+            height: 440px;
+            top: -220px;
+            right: -100px;
+            background: rgba(23, 107, 77, 0.045);
+        }
+
+        .shape-two {
+            width: 300px;
+            height: 300px;
+            top: 45%;
+            left: -180px;
+            background: rgba(23, 107, 77, 0.035);
+        }
+
+        .shape-three {
+            width: 180px;
+            height: 180px;
+            bottom: 5%;
+            right: 8%;
+            border: 1px solid rgba(23, 107, 77, 0.10);
+        }
+
+        .grid-pattern {
+            position: absolute;
+            inset: 0;
+            opacity: .22;
+            background-image: radial-gradient(#a8b9af 0.7px, transparent 0.7px);
+            background-size: 27px 27px;
+            mask-image: linear-gradient(to bottom, black, transparent 75%);
+        }
+
+        /* Main layout */
+        .page-container {
+            width: min(1120px, calc(100% - 48px));
+            margin: 0 auto;
+        }
+
+        .topbar {
+            border-bottom: 1px solid var(--line);
+        }
+
+        .brand-mark {
+            width: 38px;
+            height: 38px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 9px;
+            background: var(--green-dark);
+            color: white;
+        }
+
+        .hero {
+            padding-top: 78px;
+            padding-bottom: 52px;
+        }
+
+        .hero-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1.8px;
+            text-transform: uppercase;
+            color: var(--green);
+        }
+
+        .hero-label::before {
+            content: "";
+            width: 24px;
+            height: 1px;
+            background: var(--green);
+        }
+
+        .hero-title {
+            max-width: 680px;
+            font-size: clamp(36px, 5vw, 57px);
+            line-height: 1.12;
+            letter-spacing: -2.2px;
+            font-weight: 650;
+            color: #17251f;
+        }
+
+        .hero-description {
+            max-width: 480px;
+            font-size: 15px;
+            line-height: 1.9;
+            color: #718078;
+        }
+
+        /* Semester information */
+        .semester-box {
+            border-left: 2px solid var(--green);
+            padding-left: 16px;
+        }
+
+        /* Portal cards */
+        .portal-card {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            min-height: 218px;
+            padding: 24px;
+            background: rgba(255, 255, 255, 0.88);
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            text-decoration: none;
+            overflow: hidden;
+            transition:
+                transform .28s ease,
+                border-color .28s ease,
+                box-shadow .28s ease,
+                background .28s ease;
+        }
+
+        .portal-card:hover {
+            transform: translateY(-5px);
+            background: #fff;
+            border-color: rgba(23, 107, 77, .42);
+            box-shadow: 0 14px 35px rgba(23, 54, 39, .07);
+        }
+
+        .portal-card:focus-visible {
+            outline: 2px solid var(--green);
+            outline-offset: 4px;
+        }
+
+        .portal-icon {
+            width: 43px;
+            height: 43px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #f0f5f1;
+            color: var(--green);
+            border: 1px solid #e6eee8;
+            border-radius: 8px;
+            transition: background .25s ease, color .25s ease;
+        }
+
+        .portal-card:hover .portal-icon {
+            background: var(--green);
+            color: white;
+        }
+
+        .portal-number {
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            color: #a0aca5;
+        }
+
+        .portal-category {
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 1.4px;
+            text-transform: uppercase;
+            color: #829088;
+        }
+
+        .portal-title {
+            margin-top: 18px;
+            font-size: 19px;
+            font-weight: 650;
+            letter-spacing: -.4px;
+            color: #1c2b23;
+        }
+
+        .portal-description {
+            margin-top: 8px;
+            font-size: 13px;
+            line-height: 1.75;
+            color: #78857d;
+        }
+
+        .portal-action {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: auto;
+            padding-top: 23px;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--green);
+        }
+
+        .portal-arrow {
+            display: inline-block;
+            transition: transform .25s ease;
+        }
+
+        .portal-card:hover .portal-arrow {
+            transform: translateX(5px);
+        }
+
+        /* Section heading */
+        .section-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 17px;
+            border-bottom: 1px solid var(--line);
+        }
+
+        /* Footer */
+        .footer {
+            border-top: 1px solid var(--line);
+            color: #8a968e;
+        }
+
+        /* Entry animation */
+        .reveal {
+            opacity: 0;
+            transform: translateY(15px);
+            animation: reveal .7s ease forwards;
+        }
+
+        .delay-1 { animation-delay: .10s; }
+        .delay-2 { animation-delay: .18s; }
+        .delay-3 { animation-delay: .26s; }
+        .delay-4 { animation-delay: .34s; }
+        .delay-5 { animation-delay: .42s; }
+
+        @keyframes reveal {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Loading */
+        #pageLoader {
+            transition: opacity .25s ease, visibility .25s ease;
+        }
+
+        #pageLoader.hidden-loader {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        @media (max-width: 640px) {
+            .page-container {
+                width: calc(100% - 36px);
+            }
+
+            .hero {
+                padding-top: 52px;
+                padding-bottom: 38px;
+            }
+
+            .hero-title {
+                letter-spacing: -1.5px;
+            }
+
+            .portal-card {
+                min-height: 200px;
+                padding: 21px;
+            }
+
+            .semester-box {
+                margin-top: 25px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                scroll-behavior: auto !important;
+                animation-duration: .01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: .01ms !important;
+            }
+        }
+    </style>
 </head>
 
-<body class="page-loading min-h-screen bg-slate-50 text-slate-800">
-    <div id="pageLoader" class="fixed inset-0 z-50 flex items-center justify-center bg-white transition duration-200">
-        <div class="flex min-w-[240px] items-center gap-4 border border-slate-200 bg-white px-5 py-4">
-            <div class="h-8 w-8 animate-spin rounded-full border-2 border-slate-200 border-t-emerald-700"></div>
+<body>
+
+    <!-- Loading Screen -->
+    <div id="pageLoader"
+         class="fixed inset-0 z-50 flex items-center justify-center bg-white">
+        <div class="flex items-center gap-4">
+            <div class="h-7 w-7 animate-spin rounded-full border-2 border-slate-200 border-t-emerald-800"></div>
             <div>
-                <div class="text-sm font-semibold text-slate-900">Memuat portal</div>
-                <div class="mt-1 text-xs text-slate-500">MTs Sunan Kalijaga</div>
+                <div class="text-sm font-semibold text-slate-800">
+                    Memuat portal
+                </div>
+                <div class="mt-1 text-xs text-slate-500">
+                    MTs Sunan Kalijaga
+                </div>
             </div>
         </div>
     </div>
 
-    <main class="mx-auto max-w-6xl px-5 py-8 sm:px-8 sm:py-12">
-        <header class="border-b border-slate-200 pb-7 sm:pb-9">
-            <div class="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+    <!-- Parallax Background -->
+    <div class="parallax-scene" aria-hidden="true">
+        <div class="grid-pattern"></div>
+        <div class="parallax-shape shape-one" data-speed="0.12"></div>
+        <div class="parallax-shape shape-two" data-speed="-0.08"></div>
+        <div class="parallax-shape shape-three" data-speed="0.16"></div>
+    </div>
+
+    <!-- Header -->
+    <header class="topbar">
+        <div class="page-container flex h-[76px] items-center justify-between">
+
+            <div class="flex items-center gap-3">
+                <div class="brand-mark">
+                    <svg width="22" height="22" viewBox="0 0 24 24"
+                         fill="none" stroke="currentColor"
+                         stroke-width="1.7">
+                        <path d="M3 10.5 12 4l9 6.5"/>
+                        <path d="M5 9.5V20h14V9.5"/>
+                        <path d="M9 20v-6h6v6"/>
+                    </svg>
+                </div>
+
                 <div>
-                    <p class="text-sm font-semibold text-emerald-800">MTs Sunan Kalijaga</p>
-                    <h1 class="mt-2 text-3xl font-semibold tracking-tight text-slate-950 sm:text-4xl">Portal Sekolah</h1>
-                    <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
-                        Pilih layanan sesuai kebutuhan Anda.
+                    <div class="text-sm font-bold tracking-tight text-slate-900">
+                        MTs Sunan Kalijaga
+                    </div>
+                    <div class="text-[10px] tracking-[1.4px] text-slate-500 uppercase">
+                        Digital School Portal
+                    </div>
+                </div>
+            </div>
+
+            <div class="hidden sm:flex items-center gap-2 text-xs text-slate-500">
+                <span class="h-2 w-2 rounded-full bg-emerald-600"></span>
+                Sistem Layanan Sekolah
+            </div>
+
+        </div>
+    </header>
+
+    <main class="page-container">
+
+        <!-- Hero -->
+        <section class="hero reveal">
+
+            <div class="flex flex-col justify-between gap-8 sm:flex-row sm:items-end">
+
+                <div>
+                    <div class="hero-label">
+                        Selamat Datang
+                    </div>
+
+                    <h1 class="hero-title mt-5">
+                        Satu pintu untuk
+                        <span class="text-emerald-800">layanan sekolah.</span>
+                    </h1>
+
+                    <p class="hero-description mt-5">
+                        Portal digital MTs Sunan Kalijaga.
+                        Akses layanan akademik dan administrasi
+                        sekolah melalui satu tempat.
                     </p>
                 </div>
-                <div class="shrink-0 border-l-2 border-emerald-700 pl-4 sm:text-right sm:border-l-0 sm:border-r-2 sm:pl-0 sm:pr-4">
-                    <div class="text-xs font-medium uppercase tracking-wide text-slate-500">Semester aktif</div>
-                    <div class="mt-1 text-sm font-semibold text-slate-800">{{ semester_aktif.nama|default:"Belum disetel" }}</div>
+
+                <div class="semester-box shrink-0">
+                    <div class="text-[10px] font-bold uppercase tracking-[1.5px] text-slate-400">
+                        Semester Aktif
+                    </div>
+
+                    <div class="mt-2 text-sm font-semibold text-slate-800">
+                        {{ semester_aktif.nama|default:"Belum disetel" }}
+                    </div>
+
+                    <div class="mt-1 text-xs text-slate-500">
+                        MTs Sunan Kalijaga
+                    </div>
                 </div>
-            </div>
-        </header>
 
-        <section class="mt-7 sm:mt-9" aria-labelledby="portal-list-heading">
-            <div class="mb-4 flex items-baseline justify-between gap-4">
-                <h2 id="portal-list-heading" class="text-lg font-semibold text-slate-900">Pilih portal</h2>
-                <span class="text-sm text-slate-500">5 layanan</span>
-            </div>
-
-            <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                <a href="{% url 'student_login' %}" class="group flex min-h-44 flex-col rounded-lg border border-slate-200 bg-white p-5 transition hover:border-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2">
-                    <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Siswa</div>
-                    <div class="mt-2 text-lg font-semibold text-slate-900">Portal Siswa</div>
-                    <p class="mt-2 text-sm leading-6 text-slate-600">Lihat tagihan dan riwayat pembayaran.</p>
-                    <div class="mt-auto pt-5 text-sm font-semibold text-emerald-800">Masuk Portal Siswa</div>
-                </a>
-
-                <a href="/bendahara/login/" class="group flex min-h-44 flex-col rounded-lg border border-slate-200 bg-white p-5 transition hover:border-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2">
-                    <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Keuangan</div>
-                    <div class="mt-2 text-lg font-semibold text-slate-900">Portal Bendahara</div>
-                    <p class="mt-2 text-sm leading-6 text-slate-600">Kelola tagihan, pembayaran, dan kas sekolah.</p>
-                    <div class="mt-auto pt-5 text-sm font-semibold text-emerald-800">Masuk Bendahara</div>
-                </a>
-
-                <a href="{% url 'teachers:login' %}" class="group flex min-h-44 flex-col rounded-lg border border-slate-200 bg-white p-5 transition hover:border-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2">
-                    <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Wali Kelas</div>
-                    <div class="mt-2 text-lg font-semibold text-slate-900">Portal Guru</div>
-                    <p class="mt-2 text-sm leading-6 text-slate-600">Pantau tagihan dan pembayaran siswa di kelas Anda.</p>
-                    <div class="mt-auto pt-5 text-sm font-semibold text-emerald-800">Masuk Portal Guru</div>
-                </a>
-
-                <a href="{% url 'monitoring_bendahara' %}" class="group flex min-h-44 flex-col rounded-lg border border-slate-200 bg-white p-5 transition hover:border-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2">
-                    <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Baca saja</div>
-                    <div class="mt-2 text-lg font-semibold text-slate-900">Monitoring Keuangan</div>
-                    <p class="mt-2 text-sm leading-6 text-slate-600">Lihat ringkasan dan aktivitas keuangan sekolah.</p>
-                    <div class="mt-auto pt-5 text-sm font-semibold text-emerald-800">Buka Monitoring</div>
-                </a>
-
-                <a href="/admin/" class="group flex min-h-44 flex-col rounded-lg border border-slate-200 bg-white p-5 transition hover:border-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2">
-                    <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Administrasi</div>
-                    <div class="mt-2 text-lg font-semibold text-slate-900">Portal Admin</div>
-                    <p class="mt-2 text-sm leading-6 text-slate-600">Kelola konfigurasi dan data sistem.</p>
-                    <div class="mt-auto pt-5 text-sm font-semibold text-emerald-800">Masuk Admin</div>
-                </a>
             </div>
         </section>
 
-        <footer class="mt-10 border-t border-slate-200 pt-4 text-xs text-slate-500">
-            MTs Sunan Kalijaga
-        </footer>
+        <!-- Portal List -->
+        <section class="pb-16">
+
+            <div class="section-heading reveal delay-1">
+                <div>
+                    <h2 class="text-base font-bold tracking-tight text-slate-900">
+                        Pilih Portal Layanan
+                    </h2>
+                    <p class="mt-1 text-xs text-slate-500">
+                        Silakan pilih layanan sesuai akses Anda.
+                    </p>
+                </div>
+
+                <span class="text-xs font-medium text-slate-400">
+                    05 Layanan
+                </span>
+            </div>
+
+            <div class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+
+                <!-- Siswa -->
+                <a href="{% url 'student_login' %}"
+                   class="portal-card reveal delay-1">
+
+                    <div class="flex items-center justify-between">
+                        <div class="portal-icon">
+                            <svg width="21" height="21" viewBox="0 0 24 24"
+                                 fill="none" stroke="currentColor"
+                                 stroke-width="1.7">
+                                <path d="M12 3 2.5 8 12 13l9.5-5L12 3Z"/>
+                                <path d="M6 10v5c3.5 3 8.5 3 12 0v-5"/>
+                                <path d="M21.5 8v7"/>
+                            </svg>
+                        </div>
+                        <span class="portal-number">01</span>
+                    </div>
+
+                    <div class="portal-category mt-5">Peserta Didik</div>
+                    <h3 class="portal-title">Portal Siswa</h3>
+
+                    <p class="portal-description">
+                        Lihat tagihan, status pembayaran,
+                        dan riwayat transaksi pribadi.
+                    </p>
+
+                    <div class="portal-action">
+                        Masuk Portal Siswa
+                        <span class="portal-arrow">→</span>
+                    </div>
+                </a>
+
+                <!-- Bendahara -->
+                <a href="/bendahara/login/"
+                   class="portal-card reveal delay-2">
+
+                    <div class="flex items-center justify-between">
+                        <div class="portal-icon">
+                            <svg width="21" height="21" viewBox="0 0 24 24"
+                                 fill="none" stroke="currentColor"
+                                 stroke-width="1.7">
+                                <rect x="3" y="5" width="18" height="14" rx="2"/>
+                                <path d="M3 10h18"/>
+                                <path d="M7 15h4"/>
+                            </svg>
+                        </div>
+                        <span class="portal-number">02</span>
+                    </div>
+
+                    <div class="portal-category mt-5">Administrasi Keuangan</div>
+                    <h3 class="portal-title">Portal Bendahara</h3>
+
+                    <p class="portal-description">
+                        Kelola tagihan, pembayaran,
+                        dan pencatatan kas sekolah.
+                    </p>
+
+                    <div class="portal-action">
+                        Masuk Bendahara
+                        <span class="portal-arrow">→</span>
+                    </div>
+                </a>
+
+                <!-- Guru -->
+                <a href="{% url 'teachers:login' %}"
+                   class="portal-card reveal delay-3">
+
+                    <div class="flex items-center justify-between">
+                        <div class="portal-icon">
+                            <svg width="21" height="21" viewBox="0 0 24 24"
+                                 fill="none" stroke="currentColor"
+                                 stroke-width="1.7">
+                                <path d="M4 5h16v12H4z"/>
+                                <path d="M8 21h8"/>
+                                <path d="M12 17v4"/>
+                                <path d="M8 10h8M8 13h5"/>
+                            </svg>
+                        </div>
+                        <span class="portal-number">03</span>
+                    </div>
+
+                    <div class="portal-category mt-5">Tenaga Pendidik</div>
+                    <h3 class="portal-title">Portal Guru</h3>
+
+                    <p class="portal-description">
+                        Pantau tagihan dan pembayaran
+                        siswa di kelas yang Anda ampu.
+                    </p>
+
+                    <div class="portal-action">
+                        Masuk Portal Guru
+                        <span class="portal-arrow">→</span>
+                    </div>
+                </a>
+
+                <!-- Monitoring -->
+                <a href="{% url 'monitoring_bendahara' %}"
+                   class="portal-card reveal delay-4">
+
+                    <div class="flex items-center justify-between">
+                        <div class="portal-icon">
+                            <svg width="21" height="21" viewBox="0 0 24 24"
+                                 fill="none" stroke="currentColor"
+                                 stroke-width="1.7">
+                                <path d="M3 3v18h18"/>
+                                <path d="m7 14 4-4 4 3 6-7"/>
+                                <path d="M17 6h4v4"/>
+                            </svg>
+                        </div>
+                        <span class="portal-number">04</span>
+                    </div>
+
+                    <div class="portal-category mt-5">Informasi Publik</div>
+                    <h3 class="portal-title">Monitoring Keuangan</h3>
+
+                    <p class="portal-description">
+                        Lihat ringkasan dan perkembangan
+                        aktivitas keuangan sekolah.
+                    </p>
+
+                    <div class="portal-action">
+                        Buka Monitoring
+                        <span class="portal-arrow">→</span>
+                    </div>
+                </a>
+
+                <!-- Admin -->
+                <a href="/admin/"
+                   class="portal-card reveal delay-5">
+
+                    <div class="flex items-center justify-between">
+                        <div class="portal-icon">
+                            <svg width="21" height="21" viewBox="0 0 24 24"
+                                 fill="none" stroke="currentColor"
+                                 stroke-width="1.7">
+                                <circle cx="12" cy="12" r="3"/>
+                                <path d="m19.4 15 .1.1a1.7 1.7 0 0 1-2.4 2.4l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a1.7 1.7 0 0 1-3.4 0v-.2a1.7 1.7 0 0 0-2.9-1.2l-.1.1a1.7 1.7 0 0 1-2.4-2.4l.1-.1a1.7 1.7 0 0 0-1.2-2.9H4a1.7 1.7 0 0 1 0-3.4h.2a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a1.7 1.7 0 0 1 2.4-2.4l.1.1a1.7 1.7 0 0 0 2.9-1.2V2a1.7 1.7 0 0 1 3.4 0v.2a1.7 1.7 0 0 0 2.9 1.2l.1-.1a1.7 1.7 0 0 1 2.4 2.4l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.2a1.7 1.7 0 0 1 0 3.4h-.2a1.7 1.7 0 0 0-1.2 2.9Z"/>
+                            </svg>
+                        </div>
+                        <span class="portal-number">05</span>
+                    </div>
+
+                    <div class="portal-category mt-5">Pengelola Sistem</div>
+                    <h3 class="portal-title">Portal Admin</h3>
+
+                    <p class="portal-description">
+                        Pengelolaan konfigurasi,
+                        pengguna, dan data sistem.
+                    </p>
+
+                    <div class="portal-action">
+                        Masuk Administrasi
+                        <span class="portal-arrow">→</span>
+                    </div>
+                </a>
+
+            </div>
+        </section>
+
     </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="page-container flex flex-col gap-2 py-6 sm:flex-row sm:items-center sm:justify-between">
+            <div class="text-xs font-semibold text-slate-600">
+                MTs Sunan Kalijaga Tulung
+            </div>
+
+            <div class="text-[11px]">
+                Portal Layanan Digital Sekolah
+            </div>
+        </div>
+    </footer>
+
     <script>
+        // Loading screen
         (function () {
             const hideLoader = () => {
-                document.body.classList.remove('page-loading');
                 const loader = document.getElementById('pageLoader');
+
                 if (loader) {
-                    loader.classList.add('opacity-0', 'pointer-events-none');
+                    loader.classList.add('hidden-loader');
                 }
             };
 
             window.addEventListener('load', hideLoader);
+
             document.addEventListener('DOMContentLoaded', () => {
                 window.setTimeout(hideLoader, 120);
             });
+
+            // Fallback agar loader tidak terus tampil
+            window.setTimeout(hideLoader, 4000);
+        })();
+
+        // Subtle parallax effect
+        (function () {
+            const shapes = document.querySelectorAll('[data-speed]');
+            const reducedMotion = window.matchMedia(
+                '(prefers-reduced-motion: reduce)'
+            ).matches;
+
+            if (reducedMotion || window.innerWidth < 768) return;
+
+            let ticking = false;
+
+            function updateParallax() {
+                const scrollY = window.scrollY;
+
+                shapes.forEach(shape => {
+                    const speed = Number(shape.dataset.speed);
+                    shape.style.transform =
+                        `translate3d(0, ${scrollY * speed}px, 0)`;
+                });
+
+                ticking = false;
+            }
+
+            window.addEventListener('scroll', () => {
+                if (!ticking) {
+                    window.requestAnimationFrame(updateParallax);
+                    ticking = true;
+                }
+            }, { passive: true });
         })();
     </script>
+
 </body>
 </html>
