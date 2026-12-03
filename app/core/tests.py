@@ -61,7 +61,7 @@ class StudentPortalTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, f'href="{teacher_login_url}"')
-        self.assertContains(response, 'Masuk Portal Guru')
+        self.assertContains(response, 'Portal Guru')
         self.assertNotContains(response, 'Segera Hadir')
         self.assertEqual(self.client.get(teacher_login_url).status_code, 200)
 
