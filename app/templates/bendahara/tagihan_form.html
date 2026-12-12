@@ -138,13 +138,13 @@
                                         <div class="text-xs uppercase tracking-wide text-slate-500">Status</div>
                                         <div class="mt-1 text-sm font-semibold">
                                             {% if row.status_pembayaran == 'Lunas' %}
-                                                <span class="text-green-700">Lunas</span>
+                                                <span class="text-green-500">Lunas</span>
                                             {% elif row.status_pembayaran == 'Cicilan' %}
-                                                <span class="text-amber-700">Cicilan</span>
+                                                <span class="text-amber-500">Cicilan</span>
                                             {% elif row.status_pembayaran == 'Belum Bayar' %}
-                                                <span class="text-red-700">Belum Bayar</span>
+                                                <span class="text-red-500">Belum Bayar</span>
                                             {% else %}
-                                                <span class="text-slate-700">Belum Dibuat</span>
+                                                <span class="text-slate-500">Belum Dibuat</span>
                                             {% endif %}
                                             {% if row.is_bulanan %}
                                                 <span class="ml-2 text-xs text-slate-500">{{ row.periode_aktif }} dari {{ row.jumlah_bulan }} bulan aktif</span>
