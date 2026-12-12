@@ -421,7 +421,7 @@
         </div>
     {% endif %}
 
-    <div class="lg:grid lg:min-h-screen lg:grid-cols-[320px_minmax(0,1fr)]">
+    <div class="lg:grid lg:min-h-screen lg:grid-cols-[292px_minmax(0,1fr)]">
         <div id="sidebarOverlay" class="fixed inset-0 z-30 hidden bg-slate-950/50 backdrop-blur-sm lg:hidden"></div>
 
         <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 flex w-[292px] -translate-x-full flex-col overflow-y-auto border-r border-white/10 bg-[#0f172a] text-white transition-transform duration-300 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0">
@@ -612,7 +612,7 @@
 
         <div class="min-w-0">
             <header class="sticky top-0 z-20 border-b border-white/60 bg-white/80 backdrop-blur-xl">
-                <div class="mx-auto flex max-w-[1600px] items-center justify-between gap-4 px-5 py-4 lg:px-8">
+                <div class="flex w-full items-center justify-between gap-4 px-5 py-4 lg:pl-4 lg:pr-8">
                     <div class="flex min-w-0 items-center gap-3">
                         <button id="sidebarToggle" type="button" class="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-200 bg-white text-slate-700 shadow-sm lg:hidden">
                             <span class="text-xl leading-none">≡</span>
@@ -634,7 +634,7 @@
                 </div>
             </header>
 
-            <main class="mx-auto max-w-[1600px] space-y-6 px-5 py-6 lg:px-8 lg:py-8">
+            <main class="w-full max-w-none space-y-6 px-5 py-6 lg:py-8 lg:pl-4 lg:pr-8">
                 {% block content %}{% endblock %}
             </main>
         </div>

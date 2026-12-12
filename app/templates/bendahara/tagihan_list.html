@@ -30,7 +30,7 @@
     </div>
 
     <!-- PANEL -->
-    <div class="panel-card overflow-hidden rounded-3xl">
+    <div class="w-full">
 
         <!-- HEADER -->
         <div class="px-6 py-5 border-b border-slate-200/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -92,14 +92,14 @@
 
                 <thead class="bg-slate-50/80">
                     <tr>
-                        <th class="px-6 py-3 text-left text-xs font-semibold text-slate-600 uppercase">NIS</th>
+                        <th class="w-[50px] px-6 py-3 text-left text-xs font-semibold text-slate-600 uppercase">NIS</th>
                         <th class="px-6 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Nama Siswa</th>
                         <th class="px-6 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Kelas</th>
                         <th class="px-6 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Tagihan</th>
                         <th class="px-6 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Total</th>
                         <th class="px-6 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Terbayar</th>
                         <th class="px-6 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Sisa</th>
-                        <th class="px-6 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Status</th>
+                        <th class="w-[200px] px-6 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Status</th>
                         <th class="px-6 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Aksi</th>
                     </tr>
                 </thead>
@@ -125,7 +125,7 @@
 
                         <td class="px-6 py-4 text-red-700 font-semibold">Rp {{ siswa.total_sisa|intcomma }}</td>
 
-                        <td class="px-6 py-4">
+                        <td class=" w-[200px] px-6 py-4">
                             {% if siswa.status_tagihan == 'Lunas' %}
                                 <span class="px-3 py-1 rounded-full bg-green-100 text-green-700">Lunas</span>
                             {% elif siswa.status_tagihan == 'Cicilan' %}
@@ -133,11 +133,11 @@
                             {% elif siswa.status_tagihan == 'Belum Bayar' %}
                                 <span class="px-3 py-1 rounded-full bg-red-100 text-red-700">Belum Bayar</span>
                             {% else %}
-                                <span class="px-3 py-1 rounded-full bg-slate-200 text-slate-700">Belum Ada</span>
+                                <span class="px-3 py-1 rounded-full bg-slate-200 text-slate-500">Belum ada</span>
                             {% endif %}
                         </td>
 
-                        <td class="px-6 py-4">
+                        <td class="px-2 py-1 text-sm">
                             <div class="flex gap-2 flex-wrap">
 
                                 <a href="{% url 'bendahara:tagihan_update' siswa.id %}{% if semester_aktif %}?semester={{ semester_aktif.id }}{% endif %}" 
