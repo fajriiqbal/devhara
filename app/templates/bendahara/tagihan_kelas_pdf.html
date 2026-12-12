@@ -1,0 +1,40 @@
+{% extends 'bendahara/base.html' %}
+
+{% block title %}Cetak Tagihan per Kelas{% endblock %}
+{% block page_title %}Cetak Tagihan per Kelas{% endblock %}
+{% block page_subtitle %}Unduh PDF struk tagihan termal untuk seluruh siswa di kelas yang dipilih.{% endblock %}
+
+{% block content %}
+<div class="panel-card max-w-2xl rounded-3xl p-6">
+    <form method="get" action="{% url 'bendahara:tagihan_kelas_pdf' %}" data-skip-loading="true" class="space-y-5">
+        <div>
+            <label for="tagihan-pdf-kelas" class="text-sm font-medium text-slate-700">Kelas</label>
+            <select id="tagihan-pdf-kelas" name="kelas" required class="mt-1 w-full rounded-xl border-slate-300 focus:ring focus:ring-blue-200">
+                <option value="">Pilih kelas</option>
+                {% for kelas in kelas_list %}
+                    <option value="{{ kelas }}">{{ kelas }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label for="tagihan-pdf-semester" class="text-sm font-medium text-slate-700">Semester</label>
+            <select id="tagihan-pdf-semester" name="semester" class="mt-1 w-full rounded-xl border-slate-300 focus:ring focus:ring-blue-200">
+                {% for semester in semester_list %}
+                    <option value="{{ semester.id }}" {% if semester_aktif and semester_aktif.id == semester.id %}selected{% endif %}>
+                        {{ semester.nama }}{% if semester.aktif %} (Aktif){% endif %}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        <p class="text-sm text-slate-500">PDF berisi satu struk per siswa. Atur printer ke lebar kertas termal 80 mm.</p>
+        <div class="flex flex-wrap gap-3">
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-semibold shadow-sm">
+                Download PDF Termal
+            </button>
+            <a href="{% url 'bendahara:tagihan_list' %}{% if semester_aktif %}?semester={{ semester_aktif.id }}{% endif %}" class="px-5 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold">
+                Kembali ke Tagihan
+            </a>
+        </div>
+    </form>
+</div>
+{% endblock %}

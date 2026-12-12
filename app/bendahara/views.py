@@ -1928,17 +1928,11 @@ def tagihan_list(request):
         })
 
     semester_list = Semester.objects.all()
-    kelas_list = (
-        Siswa.objects.order_by()
-        .values_list('kelas', flat=True)
-        .distinct()
-    )
     
     return render(request, 'bendahara/tagihan_list.html', {
         'siswa_list': siswa_list,
         'semester_list': semester_list,
         'semester_aktif': semester,
-        'kelas_list': kelas_list,
     })
 
 
@@ -2334,6 +2328,18 @@ def tagihan_download(request, pk):
     })
 
     return HttpResponse(html, content_type='text/html; charset=utf-8')
+
+
+def tagihan_kelas_pdf_page(request):
+    return render(request, 'bendahara/tagihan_kelas_pdf.html', {
+        'kelas_list': (
+            Siswa.objects.order_by()
+            .values_list('kelas', flat=True)
+            .distinct()
+        ),
+        'semester_list': Semester.objects.all(),
+        'semester_aktif': get_current_semester(request),
+    })
 
 
 def tagihan_kelas_pdf(request):

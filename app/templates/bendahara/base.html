@@ -896,7 +896,7 @@
                         input.dispatchEvent(new Event('change', { bubbles: true }));
                     });
                     const submitter = event.submitter;
-                    if (submitter && submitter.dataset.skipLoading === 'true') {
+                    if (form.dataset.skipLoading === 'true' || (submitter && submitter.dataset.skipLoading === 'true')) {
                         return;
                     }
                     showPageLoader();

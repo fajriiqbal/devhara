@@ -624,7 +624,17 @@ class TagihanThermalPrintTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, reverse('bendahara:tagihan_kelas_pdf'))
+        self.assertContains(response, reverse('bendahara:tagihan_kelas_pdf_page'))
+        self.assertNotContains(response, 'Download PDF struk tagihan per kelas')
+
+    def test_class_pdf_page_skips_loading_overlay_on_download(self):
+        response = self.client.get(
+            reverse('bendahara:tagihan_kelas_pdf_page'),
+            {'semester': self.semester.pk},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'data-skip-loading="true" class="space-y-5"')
         self.assertContains(response, 'satu struk per siswa')
         self.assertContains(response, '80 mm')
 

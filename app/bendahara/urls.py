@@ -32,6 +32,7 @@ from .views import (
     siswa_update,
     tagihan_create,
     tagihan_download,
+    tagihan_kelas_pdf_page,
     tagihan_kelas_pdf,
     tagihan_list,
     tagihan_update,
@@ -96,6 +97,7 @@ urlpatterns = [
     
     # Tagihan
     path('tagihan/', tagihan_list, name='tagihan_list'),
+    path('tagihan/cetak-kelas/', tagihan_kelas_pdf_page, name='tagihan_kelas_pdf_page'),
     path('tagihan/kelas/pdf/', tagihan_kelas_pdf, name='tagihan_kelas_pdf'),
     path('tagihan/tambah/', tagihan_create, name='tagihan_create'),
     path('tagihan/<int:pk>/edit/', tagihan_update, name='tagihan_update'),

@@ -39,10 +39,16 @@
                 <p class="text-sm text-slate-500">Pantau hubungan tagihan dan pembayaran siswa dalam satu tampilan ringkas.</p>
             </div>
 
-            <a href="{% url 'bendahara:tagihan_create' %}{% if semester_aktif %}?semester={{ semester_aktif.id }}{% endif %}" 
-               class="inline-flex items-center justify-center px-4 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-semibold shadow-sm">
-                Pilih Siswa
-            </a>
+            <div class="flex flex-wrap gap-2">
+                <a href="{% url 'bendahara:tagihan_kelas_pdf_page' %}{% if semester_aktif %}?semester={{ semester_aktif.id }}{% endif %}" target="_blank" rel="noopener"
+                   class="inline-flex items-center justify-center px-4 py-2.5 rounded-2xl bg-slate-700 hover:bg-slate-800 text-white font-semibold shadow-sm">
+                    PDF Termal per Kelas
+                </a>
+                <a href="{% url 'bendahara:tagihan_create' %}{% if semester_aktif %}?semester={{ semester_aktif.id }}{% endif %}"
+                   class="inline-flex items-center justify-center px-4 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-semibold shadow-sm">
+                    Pilih Siswa
+                </a>
+            </div>
         </div>
 
         <!-- 🔥 FILTER SEMESTER -->
@@ -78,24 +84,6 @@
             </p>
             {% endif %}
 
-            <form method="get" action="{% url 'bendahara:tagihan_kelas_pdf' %}" class="mt-4 flex flex-col md:flex-row gap-3 md:items-end">
-                {% if semester_aktif %}
-                    <input type="hidden" name="semester" value="{{ semester_aktif.id }}">
-                {% endif %}
-                <div class="w-full md:w-1/3">
-                    <label for="tagihan-pdf-kelas" class="text-sm text-slate-600">Download PDF struk tagihan per kelas</label>
-                    <select id="tagihan-pdf-kelas" name="kelas" required class="mt-1 w-full rounded-xl border-slate-300 focus:ring focus:ring-blue-200">
-                        <option value="">Pilih kelas</option>
-                        {% for kelas in kelas_list %}
-                            <option value="{{ kelas }}">{{ kelas }}</option>
-                        {% endfor %}
-                    </select>
-                    <p class="mt-1 text-xs text-slate-500">PDF berisi satu struk per siswa dengan lebar kertas 80 mm.</p>
-                </div>
-                <button type="submit" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-semibold shadow-sm">
-                    Download PDF Termal
-                </button>
-            </form>
         </div>
 
         <!-- TABLE -->
