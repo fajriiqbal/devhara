@@ -40,7 +40,7 @@
             </div>
 
             <div class="flex flex-wrap gap-2">
-                <a href="{% url 'bendahara:tagihan_kelas_pdf_page' %}{% if semester_aktif %}?semester={{ semester_aktif.id }}{% endif %}" target="_blank" rel="noopener"
+                <a href="{% url 'bendahara:tagihan_kelas_pdf_page' %}{% if semester_aktif %}?semester={{ semester_aktif.id }}{% endif %}"
                    class="inline-flex items-center justify-center px-4 py-2.5 rounded-2xl bg-slate-700 hover:bg-slate-800 text-white font-semibold shadow-sm">
                     PDF Termal per Kelas
                 </a>
