@@ -1,5 +1,6 @@
 from io import BytesIO
 from datetime import date
+import re
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -540,6 +541,92 @@ class PembayaranReceiptTests(TestCase):
         self.assertNotIn('attachment', response.get('Content-Disposition', ''))
         self.assertContains(response, 'window.print()')
         self.assertContains(response, 'size: 80mm auto')
+
+
+class TagihanThermalPrintTests(TestCase):
+    def setUp(self):
+        self.semester = Semester.objects.create(
+            nama='Ganjil 2026/2027',
+            tahun_ajaran='2026/2027',
+            semester='Ganjil',
+            tanggal_mulai=date(2026, 7, 1),
+            tanggal_selesai=date(2026, 12, 31),
+            aktif=True,
+        )
+        self.jenis = JenisPembayaran.objects.create(
+            nama='SPP Termal',
+            nominal_default=1000,
+        )
+
+    def test_student_tagihan_opens_print_dialog_for_thermal_paper(self):
+        siswa = Siswa.objects.create(
+            nis='THERMAL-001',
+            nama='Siswa Struk',
+            kelas='7A',
+        )
+        Tagihan.objects.create(
+            siswa=siswa,
+            jenis=self.jenis,
+            semester=self.semester,
+            nominal=1000,
+        )
+
+        response = self.client.get(
+            reverse('bendahara:tagihan_download', args=[siswa.pk])
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn('attachment', response.get('Content-Disposition', ''))
+        self.assertContains(response, 'window.print()')
+        self.assertContains(response, 'size: 80mm auto')
+
+    def test_class_pdf_has_one_thermal_page_per_student(self):
+        for nis, nama in [('THERMAL-002', 'Siswa Satu'), ('THERMAL-003', 'Siswa Dua')]:
+            siswa = Siswa.objects.create(nis=nis, nama=nama, kelas='7A')
+            Tagihan.objects.create(
+                siswa=siswa,
+                jenis=self.jenis,
+                semester=self.semester,
+                nominal=1000,
+            )
+        siswa_lain = Siswa.objects.create(
+            nis='THERMAL-004',
+            nama='Kelas Lain',
+            kelas='8A',
+        )
+        Tagihan.objects.create(
+            siswa=siswa_lain,
+            jenis=self.jenis,
+            semester=self.semester,
+            nominal=1000,
+        )
+
+        response = self.client.get(
+            reverse('bendahara:tagihan_kelas_pdf'),
+            {'kelas': '7A', 'semester': self.semester.pk},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['Content-Type'], 'application/pdf')
+        self.assertIn('attachment; filename="tagihan_kelas_7A.pdf"', response['Content-Disposition'])
+        self.assertTrue(response.content.startswith(b'%PDF'))
+        self.assertEqual(len(re.findall(rb'/Type\s*/Page\b', response.content)), 2)
+        self.assertIn(b'/MediaBox [ 0 0 226.7717', response.content)
+
+    def test_class_pdf_requires_class_selection(self):
+        response = self.client.get(reverse('bendahara:tagihan_kelas_pdf'))
+        self.assertEqual(response.status_code, 400)
+
+    def test_tagihan_list_offers_class_thermal_pdf(self):
+        response = self.client.get(
+            reverse('bendahara:tagihan_list'),
+            {'semester': self.semester.pk},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, reverse('bendahara:tagihan_kelas_pdf'))
+        self.assertContains(response, 'satu struk per siswa')
+        self.assertContains(response, '80 mm')
 
 
 class KasKeluarAllocationTests(TestCase):

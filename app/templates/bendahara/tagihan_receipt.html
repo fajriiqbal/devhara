@@ -69,7 +69,13 @@
 
         @media print {
             body { background: #fff; padding: 0; }
-            .receipt { border: none; }
+            body { width: 80mm; }
+            .receipt { border: none; width: 80mm; box-sizing: border-box; padding: 8px 6px 12px; }
+        }
+
+        @page {
+            size: 80mm auto;
+            margin: 0;
         }
     </style>
 </head>
@@ -181,5 +187,10 @@
     </div>
 
 </div>
+<script>
+    window.addEventListener('load', function () {
+        window.print();
+    });
+</script>
 </body>
 </html>

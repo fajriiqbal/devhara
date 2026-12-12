@@ -1928,11 +1928,17 @@ def tagihan_list(request):
         })
 
     semester_list = Semester.objects.all()
+    kelas_list = (
+        Siswa.objects.order_by()
+        .values_list('kelas', flat=True)
+        .distinct()
+    )
     
     return render(request, 'bendahara/tagihan_list.html', {
         'siswa_list': siswa_list,
         'semester_list': semester_list,
-        'semester_aktif': semester
+        'semester_aktif': semester,
+        'kelas_list': kelas_list,
     })
 
 
@@ -2327,9 +2333,155 @@ def tagihan_download(request, pk):
         'tanggal_cetak': localdate(),
     })
 
-    response = HttpResponse(html, content_type='text/html; charset=utf-8')
+    return HttpResponse(html, content_type='text/html; charset=utf-8')
+
+
+def tagihan_kelas_pdf(request):
+    kelas = request.GET.get('kelas', '').strip()
+    if not kelas:
+        return HttpResponse('Pilih kelas terlebih dahulu.', status=400)
+
+    students = list(
+        Siswa.objects.filter(kelas=kelas)
+        .prefetch_related(
+            Prefetch(
+                'tagihan_set',
+                queryset=Tagihan.objects.select_related('jenis', 'semester')
+                .prefetch_related('pembayaran_set')
+                .order_by('jenis__nama', 'urutan_periode', 'pk'),
+            )
+        )
+        .order_by('nama')
+    )
+    if not students:
+        return HttpResponse('Kelas tidak ditemukan.', status=404)
+
+    from reportlab.lib import colors
+    from reportlab.lib.enums import TA_CENTER
+    from reportlab.lib.pagesizes import mm
+    from reportlab.lib.styles import ParagraphStyle
+    from reportlab.pdfgen import canvas
+    from reportlab.platypus import Paragraph, Table, TableStyle
+    from xml.sax.saxutils import escape
+
+    semester = get_current_semester(request)
+    output = BytesIO()
+    pdf = canvas.Canvas(output, pageCompression=1)
+    page_width = 80 * mm
+    margin = 5 * mm
+    content_width = page_width - 2 * margin
+    styles = {
+        'normal': ParagraphStyle(
+            'ThermalNormal',
+            fontName='Courier',
+            fontSize=7,
+            leading=9,
+        ),
+        'bold': ParagraphStyle(
+            'ThermalBold',
+            fontName='Courier-Bold',
+            fontSize=7,
+            leading=9,
+        ),
+        'center': ParagraphStyle(
+            'ThermalCenter',
+            fontName='Courier-Bold',
+            fontSize=9,
+            leading=11,
+            alignment=TA_CENTER,
+        ),
+        'small_center': ParagraphStyle(
+            'ThermalSmallCenter',
+            fontName='Courier',
+            fontSize=7,
+            leading=9,
+            alignment=TA_CENTER,
+        ),
+    }
+
+    def paragraph(text, style='normal'):
+        return Paragraph(escape(str(text)), styles[style])
+
+    def amount(value):
+        return f"Rp {value:,}".replace(',', '.')
+
+    for siswa in students:
+        tagihan_items = [
+            item for item in siswa.tagihan_set.all()
+            if semester is None or item.semester_id == semester.pk
+        ]
+        total_nominal = sum(item.nominal for item in tagihan_items)
+        total_terbayar = sum(item.total_terbayar for item in tagihan_items)
+        total_sisa = sum(item.sisa_tagihan for item in tagihan_items)
+        groups = build_tagihan_display_groups(tagihan_items)
+        story = [
+            paragraph('STRUK TAGIHAN', 'center'),
+            paragraph('MTs Sunan Kalijaga', 'small_center'),
+            paragraph(f'Kelas {kelas}', 'small_center'),
+            paragraph(f'Tanggal: {localdate().strftime("%d-%m-%Y")}', 'small_center'),
+        ]
+        if semester:
+            story.append(paragraph(f'Semester: {semester.nama}', 'small_center'))
+        story.extend([
+            paragraph('--------------------------------', 'small_center'),
+            paragraph(f'NIS: {siswa.nis}'),
+            paragraph(f'Nama: {siswa.nama}'),
+            paragraph(f'Kelas: {siswa.kelas}'),
+            paragraph('--------------------------------', 'small_center'),
+        ])
+
+        for group in groups:
+            story.append(paragraph(group['jenis'].nama, 'bold'))
+            for row in group['rows']:
+                item = row['tagihan']
+                story.append(paragraph(row['periode_label']))
+                table = Table(
+                    [
+                        [paragraph('Tagihan'), paragraph(amount(item.nominal))],
+                        [paragraph('Terbayar'), paragraph(amount(item.total_terbayar))],
+                        [paragraph('Sisa'), paragraph(amount(item.sisa_tagihan))],
+                    ],
+                    colWidths=[content_width * 0.48, content_width * 0.52],
+                )
+                table.setStyle(TableStyle([
+                    ('ALIGN', (1, 0), (1, -1), 'RIGHT'),
+                    ('LEFTPADDING', (0, 0), (-1, -1), 0),
+                    ('RIGHTPADDING', (0, 0), (-1, -1), 0),
+                    ('TOPPADDING', (0, 0), (-1, -1), 0),
+                    ('BOTTOMPADDING', (0, 0), (-1, -1), 0),
+                    ('TEXTCOLOR', (0, 0), (-1, -1), colors.black),
+                ]))
+                story.append(table)
+                if item.jatuh_tempo:
+                    story.append(paragraph(
+                        f'Jatuh tempo: {item.jatuh_tempo.strftime("%d-%m-%Y")}',
+                    ))
+
+        story.extend([
+            paragraph('--------------------------------', 'small_center'),
+            paragraph(f'TOTAL TAGIHAN: {amount(total_nominal)}', 'bold'),
+            paragraph(f'TOTAL TERBAYAR: {amount(total_terbayar)}', 'bold'),
+            paragraph(f'TOTAL SISA: {amount(total_sisa)}', 'bold'),
+            paragraph('--------------------------------', 'small_center'),
+            paragraph('Bag. Bendahara', 'small_center'),
+            paragraph('Nani Rizki Amalia, S.E.', 'small_center'),
+        ])
+
+        heights = [flowable.wrap(content_width, 100000)[1] for flowable in story]
+        page_height = sum(heights) + margin * 2 + max(len(story) - 1, 0) * 2
+        pdf.setPageSize((page_width, page_height))
+        y = page_height - margin
+        for flowable, height in zip(story, heights):
+            y -= height
+            flowable.drawOn(pdf, margin, y)
+            y -= 2
+        pdf.showPage()
+
+    pdf.save()
+    response = HttpResponse(output.getvalue(), content_type='application/pdf')
+    safe_class = re.sub(r'[^A-Za-z0-9_-]+', '_', kelas).strip('_') or 'kelas'
     response['Content-Disposition'] = (
-        f'attachment; filename="tagihan_{siswa.nis}_{siswa.nama.replace(" ", "_")}.html"'
+        f'attachment; filename="tagihan_kelas_{safe_class}.pdf"'
     )
     return response
 
