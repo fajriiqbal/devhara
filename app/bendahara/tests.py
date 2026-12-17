@@ -507,6 +507,105 @@ class BulkBillingTests(TestCase):
         self.assertContains(all_classes_response, 'Berhasil membuat 1 tagihan baru untuk semua kelas')
 
 
+class TagihanStudentSelectionTests(TestCase):
+    def setUp(self):
+        admin_user = get_user_model().objects.create_superuser(
+            username='tagihan-selection-admin',
+            email='tagihan-selection-admin@example.test',
+            password='Admin!Secure2026',
+        )
+        self.client.force_login(admin_user)
+        Semester.objects.create(
+            nama='Ganjil 2025/2026',
+            tahun_ajaran='2025/2026',
+            semester='Ganjil',
+            tanggal_mulai=date(2025, 7, 1),
+            tanggal_selesai=date(2025, 12, 31),
+            aktif=False,
+        )
+        self.semester = Semester.objects.create(
+            nama='Genap 2025/2026',
+            tahun_ajaran='2025/2026',
+            semester='Genap',
+            tanggal_mulai=date(2026, 1, 1),
+            tanggal_selesai=date(2026, 6, 30),
+            aktif=True,
+        )
+
+    def test_selection_page_shows_classes_without_loading_student_options(self):
+        Siswa.objects.create(nis='TAG-SEL-001', nama='Nama Siswa Rahasia', kelas='7A')
+        Siswa.objects.create(nis='TAG-SEL-002', nama='Siswa Nonaktif', kelas='8A', aktif=False)
+
+        response = self.client.get(
+            reverse('bendahara:tagihan_create'),
+            {'semester': self.semester.pk},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Pilih Kelas dan Siswa')
+        self.assertContains(response, '7A')
+        self.assertNotContains(response, 'Nama Siswa Rahasia')
+        self.assertNotContains(response, '8A')
+
+    def test_student_search_is_limited_to_active_students_in_selected_class(self):
+        for index in range(11):
+            Siswa.objects.create(
+                nis=f'TAG-SEARCH-{index:02d}',
+                nama=f'Cari Siswa {index:02d}',
+                kelas='7A',
+            )
+        Siswa.objects.create(nis='TAG-SEARCH-OTHER', nama='Cari Siswa Lain', kelas='8A')
+        Siswa.objects.create(
+            nis='TAG-SEARCH-INACTIVE',
+            nama='Cari Siswa Nonaktif',
+            kelas='7A',
+            aktif=False,
+        )
+
+        response = self.client.get(
+            reverse('bendahara:tagihan_siswa_search'),
+            {'kelas': '7A', 'q': 'Cari'},
+        )
+
+        results = response.json()['results']
+        self.assertEqual(len(results), 10)
+        self.assertTrue(all(result['kelas'] == '7A' for result in results))
+        self.assertTrue(all('Nonaktif' not in result['nama'] for result in results))
+
+    def test_tagihan_selection_rejects_student_from_another_class(self):
+        siswa = Siswa.objects.create(nis='TAG-SEL-003', nama='Siswa Kelas 8', kelas='8A')
+
+        response = self.client.post(
+            reverse('bendahara:tagihan_create'),
+            {
+                'semester': self.semester.pk,
+                'kelas_siswa': '7A',
+                'siswa': siswa.pk,
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Siswa tidak ditemukan di kelas tersebut atau sudah tidak aktif.')
+
+    def test_valid_selection_preserves_requested_semester(self):
+        siswa = Siswa.objects.create(nis='TAG-SEL-004', nama='Siswa Kelas 7', kelas='7A')
+
+        response = self.client.post(
+            reverse('bendahara:tagihan_create'),
+            {
+                'semester': self.semester.pk,
+                'kelas_siswa': '7A',
+                'siswa': siswa.pk,
+            },
+        )
+
+        self.assertRedirects(
+            response,
+            f"{reverse('bendahara:tagihan_update', args=[siswa.pk])}?semester={self.semester.pk}",
+            fetch_redirect_response=False,
+        )
+
+
 class PembayaranCreateTests(TestCase):
     def setUp(self):
         self.semester = Semester.objects.create(

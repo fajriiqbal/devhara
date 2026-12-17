@@ -2206,20 +2206,73 @@ def tagihan_list(request):
 
 def tagihan_create(request):
     current_semester = get_current_semester(request, source='POST' if request.method == 'POST' else 'GET')
+    kelas_list = list(
+        Siswa.objects.filter(aktif=True)
+        .exclude(kelas__isnull=True)
+        .exclude(kelas__exact='')
+        .order_by()
+        .values_list('kelas', flat=True)
+        .distinct()
+        .order_by('kelas')
+    )
+    selected_class = request.GET.get('kelas', '').strip()
+
     if request.method == 'POST':
+        selected_class = request.POST.get('kelas_siswa', '').strip()
         siswa_id = request.POST.get('siswa')
-        if siswa_id:
-            url = redirect('bendahara:tagihan_update', pk=siswa_id)
+        siswa = None
+        if siswa_id and selected_class:
+            siswa = Siswa.objects.filter(
+                pk=siswa_id,
+                kelas=selected_class,
+                aktif=True,
+            ).first()
+        if siswa:
+            url = redirect('bendahara:tagihan_update', pk=siswa.pk)
             if current_semester:
                 url['Location'] += f'?{semester_query_param(current_semester)}'
             return url
-        messages.error(request, "Silakan pilih siswa terlebih dahulu.")
+        if not selected_class:
+            messages.error(request, "Silakan pilih kelas terlebih dahulu.")
+        elif not siswa_id:
+            messages.error(request, "Silakan pilih siswa terlebih dahulu.")
+        else:
+            messages.error(request, "Siswa tidak ditemukan di kelas tersebut atau sudah tidak aktif.")
 
     return render(request, 'bendahara/tagihan_form.html', {
-        'siswa_list': Siswa.objects.filter(aktif=True).order_by('nama'),
+        'kelas_list': kelas_list,
+        'selected_class': selected_class,
         'semester_list': Semester.objects.all(),
         'current_semester': current_semester,
         'mode': 'select',
+    })
+
+
+def search_active_students_by_class(kelas, query):
+    if not kelas or len(query) < 2:
+        return []
+    return list(
+        Siswa.objects.filter(aktif=True, kelas=kelas)
+        .filter(Q(nama__icontains=query) | Q(nis__icontains=query))
+        .order_by('nama', 'pk')[:10]
+    )
+
+
+@require_GET
+def tagihan_siswa_search(request):
+    kelas = request.GET.get('kelas', '').strip()
+    query = request.GET.get('q', '').strip()
+    siswa_list = search_active_students_by_class(kelas, query)
+    return JsonResponse({
+        'results': [
+            {
+                'id': siswa.pk,
+                'nama': siswa.nama,
+                'nis': siswa.nis,
+                'kelas': siswa.kelas,
+            }
+            for siswa in siswa_list
+        ],
     })
 
 
@@ -2849,14 +2902,7 @@ def pembayaran_list(request):
 def pembayaran_siswa_search(request):
     kelas = request.GET.get('kelas', '').strip()
     query = request.GET.get('q', '').strip()
-    if not kelas or len(query) < 2:
-        return JsonResponse({'results': []})
-
-    siswa_list = (
-        Siswa.objects.filter(aktif=True, kelas=kelas)
-        .filter(Q(nama__icontains=query) | Q(nis__icontains=query))
-        .order_by('nama', 'pk')[:10]
-    )
+    siswa_list = search_active_students_by_class(kelas, query)
     return JsonResponse({
         'results': [
             {

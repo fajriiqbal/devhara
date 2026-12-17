@@ -37,6 +37,7 @@ from .views import (
     tagihan_kelas_pdf_page,
     tagihan_kelas_pdf,
     tagihan_list,
+    tagihan_siswa_search,
     tagihan_update,
     upload_siswa,
     # Semester views
@@ -103,6 +104,7 @@ urlpatterns = [
     path('tagihan/cetak-kelas/', tagihan_kelas_pdf_page, name='tagihan_kelas_pdf_page'),
     path('tagihan/kelas/pdf/', tagihan_kelas_pdf, name='tagihan_kelas_pdf'),
     path('tagihan/tambah/', tagihan_create, name='tagihan_create'),
+    path('tagihan/cari-siswa/', tagihan_siswa_search, name='tagihan_siswa_search'),
     path('tagihan/<int:pk>/edit/', tagihan_update, name='tagihan_update'),
     path('tagihan/<int:pk>/download/', tagihan_download, name='tagihan_download'),
     path('tagihan/buat-semester/', buat_tagihan_semester, name='buat_tagihan_semester'),
