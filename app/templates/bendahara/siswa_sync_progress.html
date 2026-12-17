@@ -1,0 +1,41 @@
+{% extends 'bendahara/base.html' %}
+
+{% block title %}Sinkronisasi Data Siswa{% endblock %}
+{% block page_title %}Sinkronisasi Data Siswa{% endblock %}
+{% block page_subtitle %}Data sedang diambil bertahap dari sistem sumber agar setiap permintaan tetap singkat.{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-2xl panel-card rounded-3xl p-6 sm:p-8">
+    <div class="flex items-center gap-4">
+        <div class="h-10 w-10 shrink-0 animate-spin rounded-full border-4 border-emerald-100 border-t-emerald-600"></div>
+        <div>
+            <h2 class="text-lg font-bold text-slate-900">Sinkronisasi sedang berjalan</h2>
+            <p class="mt-1 text-sm text-slate-600">
+                {{ processed_count }}{% if total_count != None %} dari {{ total_count }}{% endif %} data telah diproses.
+            </p>
+        </div>
+    </div>
+
+    {% if total_count %}
+        <div class="mt-6 h-2 overflow-hidden rounded-full bg-slate-200">
+            <div class="h-full rounded-full bg-emerald-600" style="width: {% widthratio processed_count total_count 100 %}%"></div>
+        </div>
+    {% endif %}
+
+    <p class="mt-5 text-sm text-slate-600">
+        Sementara ini: {{ created_count }} siswa baru dan {{ updated_count }} siswa diperbarui.
+        Halaman API berikutnya akan diproses otomatis.
+    </p>
+
+    <form id="continueSync" method="post" action="{% url 'bendahara:sync_siswa' %}" class="mt-6" data-loading-title="Memproses halaman siswa" data-loading-message="Data halaman ini sedang disimpan, mohon tunggu...">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="continue">
+        <button type="submit" class="btn-primary">Lanjutkan sinkronisasi</button>
+    </form>
+</div>
+<script>
+    window.setTimeout(function () {
+        document.querySelector('#continueSync button[type="submit"]').click();
+    }, 250);
+</script>
+{% endblock %}

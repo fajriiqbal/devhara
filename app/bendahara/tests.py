@@ -193,6 +193,16 @@ class StudentApiSyncTests(TestCase):
         response.read.return_value = json.dumps(payload).encode('utf-8')
         return response
 
+    def test_student_list_has_themed_sync_confirmation(self):
+        response = self.client.get(reverse('bendahara:siswa_list'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'studentSyncConfirmPopup')
+        self.assertContains(response, 'Ya, Mulai Sinkronisasi')
+        self.assertContains(response, 'data-loading-title="Memulai sinkronisasi siswa"')
+        self.assertContains(response, 'Hanya siswa aktif yang disinkronkan')
+        self.assertNotContains(response, "return confirm('Sinkronkan data siswa")
+
     @override_settings(
         DATA_API_URL='https://source.example.test/api/students/',
         DATA_API_KEY='test-api-key',
@@ -204,6 +214,12 @@ class StudentApiSyncTests(TestCase):
             nama='Nama Lama',
             kelas='7A',
             pondok='Pondok Lokal',
+        )
+        existing_inactive = Siswa.objects.create(
+            nis='SYNC-INACTIVE',
+            nama='Nama Lokal Nonaktif',
+            kelas='7C',
+            aktif=False,
         )
         Semester.objects.create(
             nama='Ganjil 2026/2027',
@@ -220,7 +236,7 @@ class StudentApiSyncTests(TestCase):
         )
         mock_open_api_request.side_effect = [
             self.make_api_response({
-                'count': 3,
+                'count': 4,
                 'limit': 2,
                 'offset': 0,
                 'next_offset': 2,
@@ -229,7 +245,7 @@ class StudentApiSyncTests(TestCase):
                         'nis': 'SYNC-001',
                         'full_name': 'Nama Diperbarui',
                         'class_name': '8A',
-                        'is_active': False,
+                        'is_active': True,
                     },
                     {
                         'nis': '',
@@ -240,7 +256,7 @@ class StudentApiSyncTests(TestCase):
                 ],
             }),
             self.make_api_response({
-                'count': 3,
+                'count': 4,
                 'limit': 2,
                 'offset': 2,
                 'next_offset': None,
@@ -251,40 +267,64 @@ class StudentApiSyncTests(TestCase):
                         'class_name': '7B',
                         'is_active': True,
                     },
+                    {
+                        'nis': 'SYNC-INACTIVE',
+                        'full_name': 'Siswa Nonaktif',
+                        'class_name': '7C',
+                        'is_active': False,
+                    },
                 ],
             }),
         ]
 
-        response = self.client.post(reverse('bendahara:sync_siswa'), follow=True)
+        first_response = self.client.post(
+            reverse('bendahara:sync_siswa'),
+            {'action': 'start'},
+        )
+        self.assertEqual(first_response.status_code, 200)
+        self.assertTemplateUsed(first_response, 'bendahara/siswa_sync_progress.html')
+        self.assertEqual(first_response.context['processed_count'], 2)
+        self.assertContains(first_response, 'data-loading-title="Memproses halaman siswa"')
+        self.assertEqual(mock_open_api_request.call_count, 1)
+
+        response = self.client.post(
+            reverse('bendahara:sync_siswa'),
+            {'action': 'continue'},
+            follow=True,
+        )
 
         self.assertRedirects(response, reverse('bendahara:siswa_list'))
         existing.refresh_from_db()
+        existing_inactive.refresh_from_db()
         self.assertEqual(existing.nama, 'Nama Diperbarui')
         self.assertEqual(existing.kelas, '8A')
-        self.assertFalse(existing.aktif)
+        self.assertTrue(existing.aktif)
         self.assertEqual(existing.pondok, 'Pondok Lokal')
         self.assertTrue(Siswa.objects.get(nis='SYNC-002').aktif)
-        self.assertEqual(Siswa.objects.count(), 2)
+        self.assertEqual(existing_inactive.nama, 'Nama Lokal Nonaktif')
+        self.assertFalse(existing_inactive.aktif)
+        self.assertEqual(Siswa.objects.count(), 3)
 
         self.assertEqual(mock_open_api_request.call_count, 2)
         first_request = mock_open_api_request.call_args_list[0].args[0]
         second_request = mock_open_api_request.call_args_list[1].args[0]
         self.assertEqual(first_request.get_header('Authorization'), 'Bearer test-api-key')
         self.assertEqual(parse_qs(urlsplit(first_request.full_url).query), {
-            'is_active': ['all'],
+            'is_active': ['true'],
             'offset': ['0'],
         })
         self.assertEqual(parse_qs(urlsplit(second_request.full_url).query)['offset'], ['2'])
         self.assertEqual(Tagihan.objects.count(), 0)
         self.assertContains(response, '1 siswa baru ditambahkan dan 1 siswa diperbarui')
         self.assertContains(response, '1 data dilewati karena NIS kosong')
+        self.assertContains(response, '1 siswa nonaktif dilewati')
 
     @override_settings(
         DATA_API_URL='https://source.example.test/api/students/',
         DATA_API_KEY='test-api-key',
     )
     @patch('bendahara.views.open_api_request')
-    def test_api_failure_on_later_page_does_not_partially_sync(self, mock_open_api_request):
+    def test_api_failure_on_later_page_reports_prior_page_as_saved(self, mock_open_api_request):
         existing = Siswa.objects.create(
             nis='SYNC-003',
             nama='Nama Sebelum',
@@ -303,12 +343,22 @@ class StudentApiSyncTests(TestCase):
             URLError('connection failed'),
         ]
 
-        response = self.client.post(reverse('bendahara:sync_siswa'), follow=True)
+        first_response = self.client.post(
+            reverse('bendahara:sync_siswa'),
+            {'action': 'start'},
+        )
+        self.assertEqual(first_response.status_code, 200)
+        response = self.client.post(
+            reverse('bendahara:sync_siswa'),
+            {'action': 'continue'},
+            follow=True,
+        )
 
         existing.refresh_from_db()
-        self.assertEqual(existing.nama, 'Nama Sebelum')
-        self.assertEqual(existing.kelas, '7A')
+        self.assertEqual(existing.nama, 'Nama Tidak Jadi')
+        self.assertEqual(existing.kelas, '8A')
         self.assertContains(response, 'Tidak dapat menghubungi API siswa.')
+        self.assertContains(response, 'Halaman sebelumnya sudah tersimpan.')
 
     def test_sync_requires_staff_and_post(self):
         regular_user = get_user_model().objects.create_user(

@@ -363,8 +363,8 @@
         <div class="flex min-w-[260px] items-center gap-4 rounded-[1.5rem] border border-white/10 bg-slate-950/92 px-6 py-5 shadow-[0_24px_60px_rgba(15,23,42,0.35)]">
             <div class="h-12 w-12 animate-spin rounded-full border-[3px] border-slate-700 border-t-emerald-400"></div>
             <div>
-                <div class="text-base font-extrabold tracking-tight text-white">Memuat halaman</div>
-                <div class="mt-1 text-sm text-slate-300">Menyiapkan data dan tampilan bendahara...</div>
+                <div id="pageLoaderTitle" class="text-base font-extrabold tracking-tight text-white">Memuat halaman</div>
+                <div id="pageLoaderMessage" class="mt-1 text-sm text-slate-300">Menyiapkan data dan tampilan bendahara...</div>
             </div>
         </div>
     </div>
@@ -898,6 +898,14 @@
                     const submitter = event.submitter;
                     if (form.dataset.skipLoading === 'true' || (submitter && submitter.dataset.skipLoading === 'true')) {
                         return;
+                    }
+                    const loaderTitle = document.getElementById('pageLoaderTitle');
+                    const loaderMessage = document.getElementById('pageLoaderMessage');
+                    if (loaderTitle && form.dataset.loadingTitle) {
+                        loaderTitle.textContent = form.dataset.loadingTitle;
+                    }
+                    if (loaderMessage && form.dataset.loadingMessage) {
+                        loaderMessage.textContent = form.dataset.loadingMessage;
                     }
                     showPageLoader();
                 });
