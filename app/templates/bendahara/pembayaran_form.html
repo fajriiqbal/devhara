@@ -33,13 +33,17 @@
         {% if tagihan_id %}
             <input type="hidden" name="tagihan_id" value="{{ tagihan_id }}">
         {% endif %}
-        {% if lock_siswa %}
-            {{ form.siswa }}
-        {% endif %}
+        {{ form.siswa }}
+        {{ form.kelas_siswa }}
 
         {% if form.non_field_errors %}
             <div class="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
                 {{ form.non_field_errors }}
+            </div>
+        {% endif %}
+        {% if form.siswa.errors %}
+            <div class="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                {{ form.siswa.errors|striptags }}
             </div>
         {% endif %}
 
@@ -67,13 +71,35 @@
         <div class="grid gap-5 md:grid-cols-2">
             {% if not lock_siswa %}
                 <div>
-                    <label for="{{ form.siswa.id_for_label }}" class="block text-sm font-medium text-slate-700 mb-2">
-                        {{ form.siswa.label }}
+                    <label for="paymentStudentClass" class="block text-sm font-medium text-slate-700 mb-2">Kelas</label>
+                    <select id="paymentStudentClass" class="w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-100">
+                        <option value="">Pilih kelas terlebih dahulu</option>
+                        {% for kelas in kelas_list %}
+                            <option value="{{ kelas }}" {% if search_class == kelas %}selected{% endif %}>{{ kelas }}</option>
+                        {% endfor %}
+                    </select>
+
+                    <label for="paymentStudentSearch" class="mt-4 block text-sm font-medium text-slate-700 mb-2">
+                        Cari {{ form.siswa.label }}
                     </label>
-                    {{ form.siswa }}
-                    {% if form.siswa.errors %}
-                        <p class="mt-2 text-sm text-red-600">{{ form.siswa.errors|striptags }}</p>
-                    {% endif %}
+                    <input
+                        id="paymentStudentSearch"
+                        type="search"
+                        value="{% if selected_siswa %}{{ selected_siswa.nama }}{% endif %}"
+                        placeholder="Pilih kelas terlebih dahulu"
+                        autocomplete="off"
+                        role="combobox"
+                        aria-autocomplete="list"
+                        aria-controls="paymentStudentResults"
+                        aria-expanded="false"
+                        data-search-url="{% url 'bendahara:pembayaran_siswa_search' %}"
+                        {% if not search_class %}disabled{% endif %}
+                        class="w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-100 disabled:cursor-not-allowed disabled:bg-slate-100"
+                    >
+                    <div id="paymentStudentResults" role="listbox" class="mt-2 hidden max-h-60 overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-lg"></div>
+                    <p id="paymentStudentSearchStatus" aria-live="polite" class="mt-2 text-xs text-slate-500">
+                        {% if search_class %}Ketik minimal 2 karakter nama atau NIS siswa.{% else %}Pilih kelas untuk mulai mencari siswa.{% endif %}
+                    </p>
                 </div>
             {% endif %}
 
@@ -339,7 +365,8 @@
 </div>
 
 <style>
-    #id_siswa,
+    #paymentStudentClass,
+    #paymentStudentSearch,
     #id_semester,
     #id_metode,
     #id_keterangan {
@@ -355,7 +382,8 @@
         min-height: 130px;
     }
 
-    #id_siswa:focus,
+    #paymentStudentClass:focus,
+    #paymentStudentSearch:focus,
     #id_semester:focus,
     #id_metode:focus,
     #id_keterangan:focus {
@@ -371,6 +399,11 @@
         const amountInputs = Array.from(document.querySelectorAll('.payment-amount'));
         const fillButtons = Array.from(document.querySelectorAll('.fill-full'));
         const studentSelect = document.getElementById('id_siswa');
+        const studentClassSelect = document.getElementById('paymentStudentClass');
+        const studentClassHidden = document.getElementById('id_kelas_siswa');
+        const studentSearchInput = document.getElementById('paymentStudentSearch');
+        const studentResults = document.getElementById('paymentStudentResults');
+        const studentSearchStatus = document.getElementById('paymentStudentSearchStatus');
         const semesterSelect = document.getElementById('id_semester');
         const parseNumericValue = (value) => {
             const digits = `${value || ''}`.replace(/\D/g, '');
@@ -385,9 +418,17 @@
             if (studentId) {
                 url.searchParams.set('siswa', studentId);
                 url.searchParams.set('auto_select', '1');
+                if (studentClassHidden && studentClassHidden.value) {
+                    url.searchParams.set('kelas_siswa', studentClassHidden.value);
+                }
             } else {
                 url.searchParams.delete('siswa');
                 url.searchParams.delete('auto_select');
+                if (studentClassSelect && studentClassSelect.value) {
+                    url.searchParams.set('kelas_siswa', studentClassSelect.value);
+                } else {
+                    url.searchParams.delete('kelas_siswa');
+                }
             }
 
             if (semesterId) {
@@ -400,9 +441,132 @@
             window.location.assign(url.toString());
         }
 
-        if (studentSelect) {
-            studentSelect.addEventListener('change', reloadAvailableBills);
+        if (studentClassSelect && studentSearchInput && studentSelect && studentClassHidden) {
+            let searchTimer;
+            let currentSearch = 0;
+
+            const clearResults = () => {
+                studentResults.replaceChildren();
+                studentResults.classList.add('hidden');
+                studentSearchInput.setAttribute('aria-expanded', 'false');
+            };
+
+            const updateClass = () => {
+                const selectedClass = studentClassSelect.value;
+                studentSelect.value = '';
+                studentClassHidden.value = selectedClass;
+                studentSearchInput.value = '';
+                studentSearchInput.disabled = !selectedClass;
+                studentSearchInput.placeholder = selectedClass
+                    ? 'Ketik nama atau NIS siswa'
+                    : 'Pilih kelas terlebih dahulu';
+                studentSearchStatus.textContent = selectedClass
+                    ? 'Ketik minimal 2 karakter nama atau NIS siswa.'
+                    : 'Pilih kelas untuk mulai mencari siswa.';
+                clearResults();
+
+                const url = new URL(window.location.href);
+                url.searchParams.delete('siswa');
+                url.searchParams.delete('auto_select');
+                url.searchParams.delete('tagihan');
+                if (selectedClass) {
+                    url.searchParams.set('kelas_siswa', selectedClass);
+                } else {
+                    url.searchParams.delete('kelas_siswa');
+                }
+                if (semesterSelect && semesterSelect.value) {
+                    url.searchParams.set('semester', semesterSelect.value);
+                }
+                window.location.assign(url.toString());
+            };
+
+            const chooseStudent = (student) => {
+                studentSelect.value = student.id;
+                studentClassHidden.value = student.kelas;
+                const url = new URL(window.location.href);
+                url.searchParams.set('siswa', student.id);
+                url.searchParams.set('kelas_siswa', student.kelas);
+                url.searchParams.set('auto_select', '1');
+                if (semesterSelect && semesterSelect.value) {
+                    url.searchParams.set('semester', semesterSelect.value);
+                }
+                url.searchParams.delete('tagihan');
+                window.location.assign(url.toString());
+            };
+
+            const searchStudents = async () => {
+                const query = studentSearchInput.value.trim();
+                const selectedClass = studentClassSelect.value;
+                const searchId = ++currentSearch;
+                clearResults();
+
+                if (!selectedClass || query.length < 2) {
+                    studentSearchStatus.textContent = selectedClass
+                        ? 'Ketik minimal 2 karakter nama atau NIS siswa.'
+                        : 'Pilih kelas untuk mulai mencari siswa.';
+                    return;
+                }
+
+                studentSelect.value = '';
+                studentClassHidden.value = selectedClass;
+                studentSearchStatus.textContent = 'Mencari siswa...';
+                const url = new URL(studentSearchInput.dataset.searchUrl, window.location.origin);
+                url.searchParams.set('kelas', selectedClass);
+                url.searchParams.set('q', query);
+
+                try {
+                    const response = await fetch(url, {
+                        headers: {'Accept': 'application/json'},
+                        credentials: 'same-origin',
+                    });
+                    if (!response.ok) {
+                        throw new Error('Student search request failed.');
+                    }
+                    const payload = await response.json();
+                    if (searchId !== currentSearch) {
+                        return;
+                    }
+                    if (!Array.isArray(payload.results)) {
+                        throw new Error('Invalid student search response.');
+                    }
+
+                    if (!payload.results.length) {
+                        studentSearchStatus.textContent = 'Tidak ada siswa aktif yang cocok di kelas ini.';
+                        return;
+                    }
+
+                    payload.results.forEach((student) => {
+                        const option = document.createElement('button');
+                        option.type = 'button';
+                        option.setAttribute('role', 'option');
+                        option.className = 'block w-full border-b border-slate-100 px-4 py-3 text-left last:border-b-0 hover:bg-emerald-50 focus:bg-emerald-50 focus:outline-none';
+                        option.textContent = `${student.nama} — NIS ${student.nis}`;
+                        option.addEventListener('click', () => chooseStudent(student));
+                        studentResults.appendChild(option);
+                    });
+                    studentResults.classList.remove('hidden');
+                    studentSearchInput.setAttribute('aria-expanded', 'true');
+                    studentSearchStatus.textContent = `${payload.results.length} hasil ditemukan. Pilih nama siswa untuk melihat tagihannya.`;
+                } catch (error) {
+                    if (searchId === currentSearch) {
+                        studentSearchStatus.textContent = 'Pencarian siswa gagal. Coba lagi.';
+                    }
+                }
+            };
+
+            studentClassSelect.addEventListener('change', updateClass);
+            studentSearchInput.addEventListener('input', () => {
+                studentSelect.value = '';
+                window.clearTimeout(searchTimer);
+                searchTimer = window.setTimeout(searchStudents, 250);
+            });
+            studentSearchInput.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape') {
+                    clearResults();
+                }
+            });
         }
+
         if (semesterSelect) {
             semesterSelect.addEventListener('change', reloadAvailableBills);
         }

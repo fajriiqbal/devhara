@@ -24,6 +24,7 @@ from .views import (
     pembayaran_detail_siswa,
     pembayaran_download,
     pembayaran_list,
+    pembayaran_siswa_search,
     pembayaran_update,
     transaksi_pembayaran_download,
     siswa_create,
@@ -107,6 +108,7 @@ urlpatterns = [
     path('tagihan/buat-semester/', buat_tagihan_semester, name='buat_tagihan_semester'),
     
     # Pembayaran
+    path('pembayaran/cari-siswa/', pembayaran_siswa_search, name='pembayaran_siswa_search'),
     path('pembayaran/', pembayaran_list, name='pembayaran_list'),
     path('pembayaran/tambah/', pembayaran_create, name='pembayaran_create'),
     path('pembayaran/<int:pk>/edit/', pembayaran_update, name='pembayaran_update'),

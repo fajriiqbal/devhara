@@ -1,4 +1,5 @@
 {% extends 'bendahara/base.html' %}
+{% load humanize %}
 
 {% block title %}Hapus Siswa{% endblock %}
 {% block page_title %}Hapus Siswa{% endblock %}
@@ -30,9 +31,21 @@
             </div>
         </div>
 
+        {% if outstanding_count %}
+            <div class="mt-5 rounded-2xl border border-rose-200 bg-rose-50 px-5 py-4 text-sm text-rose-800">
+                Siswa ini masih memiliki {{ outstanding_count }} tagihan belum lunas dengan total sisa {{ outstanding_total|intcomma }}. Lunasi semua tagihan lintas semester sebelum siswa dinonaktifkan.
+            </div>
+        {% elif has_financial_history %}
+            <div class="mt-5 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-900">
+                Riwayat tagihan atau pembayaran siswa ini harus tetap tersimpan. Setelah lunas, ubah status menjadi nonaktif melalui Edit Siswa, jangan hapus data.
+            </div>
+        {% endif %}
+
         <form method="post" class="mt-6 flex flex-col gap-3 border-t border-slate-200 pt-5 sm:flex-row">
             {% csrf_token %}
-            <button type="submit" class="btn-danger">Ya, Hapus Siswa</button>
+            {% if not outstanding_count and not has_financial_history %}
+                <button type="submit" class="btn-danger">Ya, Hapus Siswa</button>
+            {% endif %}
             <a href="{% url 'bendahara:siswa_list' %}" class="btn-muted">Batal</a>
         </form>
     </div>

@@ -231,7 +231,9 @@ class PembayaranMultiForm(forms.Form):
         queryset=Siswa.objects.filter(aktif=True).order_by('nama'),
         label='Siswa',
         empty_label='Pilih siswa',
+        widget=forms.HiddenInput(),
     )
+    kelas_siswa = forms.CharField(required=False, widget=forms.HiddenInput())
     semester = forms.ModelChoiceField(
         queryset=Semester.objects.all().order_by('-tanggal_mulai'),
         label='Semester',
@@ -244,6 +246,7 @@ class PembayaranMultiForm(forms.Form):
     def __init__(self, *args, **kwargs):
         siswa_id = kwargs.pop('siswa_id', None)
         semester_id = kwargs.pop('semester_id', None)
+        kelas_siswa = kwargs.pop('kelas_siswa', None)
         super().__init__(*args, **kwargs)
 
         active_semester = Semester.objects.filter(aktif=True).first()
@@ -252,13 +255,16 @@ class PembayaranMultiForm(forms.Form):
 
         if siswa_id:
             self.fields['siswa'].initial = siswa_id
+            self.fields['kelas_siswa'].initial = (
+                Siswa.objects.filter(pk=siswa_id, aktif=True)
+                .values_list('kelas', flat=True)
+                .first()
+            )
+        elif kelas_siswa:
+            self.fields['kelas_siswa'].initial = kelas_siswa
         if semester_id:
             self.fields['semester'].initial = semester_id
 
-        self.fields['siswa'].widget.attrs.update({
-            'data-searchable': 'true',
-            'data-search-placeholder': 'Cari siswa berdasarkan nama, kelas, atau NIS',
-        })
         self.fields['semester'].widget.attrs.update({
             'data-searchable': 'true',
             'data-search-placeholder': 'Cari semester',
@@ -267,6 +273,14 @@ class PembayaranMultiForm(forms.Form):
             'placeholder': 'Contoh: Tunai, Transfer, QRIS',
         })
         self.fields['keterangan'].widget.attrs.update({'rows': 4})
+
+    def clean(self):
+        cleaned_data = super().clean()
+        siswa = cleaned_data.get('siswa')
+        kelas_siswa = cleaned_data.get('kelas_siswa')
+        if siswa and kelas_siswa and siswa.kelas != kelas_siswa:
+            self.add_error(None, 'Kelas siswa yang dipilih tidak sesuai. Cari dan pilih ulang siswa.')
+        return cleaned_data
 
 
 class PembayaranEditForm(forms.Form):

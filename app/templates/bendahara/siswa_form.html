@@ -1,5 +1,6 @@
 {% extends 'bendahara/base.html' %}
 {% load widget_tweaks %}
+{% load humanize %}
 
 {% block title %}Form Siswa{% endblock %}
 {% block page_title %}Form Siswa{% endblock %}
@@ -39,6 +40,19 @@
                     <div class="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
                         Periksa kembali isian form. Ada data yang belum sesuai.
                     </div>
+                {% endif %}
+
+                {% if form.instance.pk %}
+                    {% if outstanding_count %}
+                        <div class="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-4 text-sm text-amber-900">
+                            <div class="font-semibold">Siswa belum bisa dinonaktifkan.</div>
+                            <p class="mt-1">Masih ada {{ outstanding_count }} tagihan yang belum lunas dengan total sisa {{ outstanding_total|intcomma }}. Selesaikan seluruh tagihan lintas semester terlebih dahulu.</p>
+                        </div>
+                    {% else %}
+                        <div class="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-4 text-sm text-emerald-900">
+                            Tidak ada sisa tagihan. Jika siswa keluar, ubah status menjadi nonaktif agar riwayat keuangan tetap tersimpan.
+                        </div>
+                    {% endif %}
                 {% endif %}
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -83,6 +97,9 @@
                             Tandai siswa sebagai aktif
                         </label>
                         <p class="mt-2 text-xs text-slate-500">Siswa aktif akan muncul pada proses pembuatan tagihan.</p>
+                        {% if form.aktif.errors %}
+                            <p class="mt-2 text-sm text-red-600">{{ form.aktif.errors|striptags }}</p>
+                        {% endif %}
                     </div>
                 </div>
 

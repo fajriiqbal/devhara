@@ -13,7 +13,7 @@ from django.urls import reverse
 from openpyxl import Workbook, load_workbook
 
 from teachers.models import Guru
-from .forms import DanaBOSForm, PemasukanNonSiswaForm
+from .forms import DanaBOSForm, PemasukanNonSiswaForm, SiswaForm
 from .models import (
     KasKeluar,
     KasKeluarAlokasi,
@@ -24,7 +24,7 @@ from .models import (
     Siswa,
     Tagihan,
 )
-from .views import get_cash_position_summary, get_kas_summary
+from .views import get_cash_position_summary, get_kas_summary, get_siswa_tunggakan_summary
 
 
 class GuruWaliManagementTests(TestCase):
@@ -555,13 +555,72 @@ class PembayaranCreateTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.context['selected_siswa'], self.siswa)
         self.assertFalse(response.context['lock_siswa'])
-        self.assertFalse(response.context['form'].fields['siswa'].widget.is_hidden)
+        self.assertTrue(response.context['form'].fields['siswa'].widget.is_hidden)
+        self.assertContains(response, 'id="paymentStudentClass"')
+        self.assertContains(response, 'id="paymentStudentSearch"')
         rows = [
             row
             for group in response.context['pembayaran_groups']
             for row in group['rows']
         ]
         self.assertEqual([row['tagihan'].pk for row in rows], [self.tagihan_tersisa.pk])
+
+    def test_student_search_is_limited_to_selected_class_and_ten_results(self):
+        Siswa.objects.bulk_create([
+            Siswa(
+                nis=f'PAYMENT-7A-{index:02d}',
+                nama=f'Siswa Pembayaran 7A {index:02d}',
+                kelas='7A',
+            )
+            for index in range(12)
+        ])
+        Siswa.objects.create(
+            nis='PAYMENT-8A-001',
+            nama='Siswa Pembayaran 8A',
+            kelas='8A',
+        )
+        Siswa.objects.create(
+            nis='PAYMENT-7A-INACTIVE',
+            nama='Siswa Pembayaran Nonaktif',
+            kelas='7A',
+            aktif=False,
+        )
+
+        response = self.client.get(
+            reverse('bendahara:pembayaran_siswa_search'),
+            {'kelas': '7A', 'q': 'Siswa Pembayaran'},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        results = response.json()['results']
+        self.assertEqual(len(results), 10)
+        self.assertTrue(all(result['kelas'] == '7A' for result in results))
+        self.assertNotIn('PAYMENT-8A-001', [result['nis'] for result in results])
+        self.assertNotIn('PAYMENT-7A-INACTIVE', [result['nis'] for result in results])
+
+        short_query = self.client.get(
+            reverse('bendahara:pembayaran_siswa_search'),
+            {'kelas': '7A', 'q': 'S'},
+        )
+        self.assertEqual(short_query.json()['results'], [])
+
+    def test_payment_rejects_student_class_mismatch(self):
+        response = self.client.post(
+            reverse('bendahara:pembayaran_create'),
+            {
+                'siswa': str(self.siswa.pk),
+                'kelas_siswa': '8A',
+                'semester': str(self.semester.pk),
+                'metode': 'Tunai',
+                'keterangan': '',
+                f'pilih_tagihan_{self.tagihan_tersisa.pk}': '1',
+                f'jumlah_tagihan_{self.tagihan_tersisa.pk}': '300',
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Kelas siswa yang dipilih tidak sesuai')
+        self.assertFalse(Pembayaran.objects.filter(tagihan=self.tagihan_tersisa).exists())
 
     def test_specific_tagihan_links_keep_the_student_selector_locked(self):
         response = self.client.get(
@@ -585,6 +644,7 @@ class PembayaranCreateTests(TestCase):
         )
         response = self.client.post(payment_url, {
             'siswa': str(self.siswa.pk),
+            'kelas_siswa': self.siswa.kelas,
             'semester': str(self.semester.pk),
             'metode': 'Tunai',
             'keterangan': '',
@@ -596,6 +656,101 @@ class PembayaranCreateTests(TestCase):
         payment = Pembayaran.objects.get(tagihan=self.tagihan_tersisa)
         self.assertEqual(payment.jumlah_bayar, 300)
         self.assertEqual(payment.transaksi.siswa, self.siswa)
+
+
+class StudentExitPaymentGuardTests(TestCase):
+    def setUp(self):
+        admin_user = get_user_model().objects.create_superuser(
+            username='student-exit-admin',
+            email='student-exit-admin@example.test',
+            password='Admin!Secure2026',
+        )
+        self.client.force_login(admin_user)
+        self.student = Siswa.objects.create(
+            nis='EXIT-001',
+            nama='Siswa Akan Keluar',
+            kelas='9A',
+        )
+        self.old_semester = Semester.objects.create(
+            nama='Ganjil 2024/2025',
+            tahun_ajaran='2024/2025',
+            semester='Ganjil',
+            tanggal_mulai=date(2024, 7, 1),
+            tanggal_selesai=date(2024, 12, 31),
+            aktif=False,
+        )
+
+    def create_tagihan(self, nominal=1000):
+        return Tagihan.objects.create(
+            siswa=self.student,
+            jenis=JenisPembayaran.objects.create(
+                nama=f'Iuran Keluar {nominal}',
+                nominal_default=nominal,
+            ),
+            semester=self.old_semester,
+            nominal=nominal,
+        )
+
+    def test_student_with_outstanding_balance_cannot_be_deactivated_or_deleted(self):
+        tagihan = self.create_tagihan()
+        Pembayaran.objects.create(tagihan=tagihan, jumlah_bayar=400)
+        self.assertEqual(get_siswa_tunggakan_summary(self.student), (1, 600))
+        update_data = {
+            'nis': self.student.nis,
+            'nama': self.student.nama,
+            'kelas': self.student.kelas,
+            'pondok': '',
+        }
+        update_form = SiswaForm(update_data, instance=self.student)
+        self.assertTrue(update_form.is_valid(), update_form.errors)
+        self.assertFalse(update_form.cleaned_data['aktif'])
+
+        response = self.client.post(
+            reverse('bendahara:siswa_update', args=[self.student.pk]),
+            update_data,
+        )
+
+        self.assertEqual(response.status_code, 200, response.get('Location'))
+        self.assertIn('aktif', response.context['form'].errors)
+        self.assertTrue(response.context['form']['aktif'].value())
+        self.assertEqual(response.context['outstanding_total'], 600)
+        self.student.refresh_from_db()
+        self.assertTrue(self.student.aktif)
+
+        delete_response = self.client.post(
+            reverse('bendahara:siswa_delete', args=[self.student.pk]),
+            follow=True,
+        )
+        self.assertTrue(Siswa.objects.filter(pk=self.student.pk).exists())
+        self.assertContains(delete_response, 'Lunasi semua tagihan lintas semester terlebih dahulu')
+
+    def test_paid_student_can_be_deactivated_but_financial_history_cannot_be_deleted(self):
+        tagihan = self.create_tagihan()
+        Pembayaran.objects.create(tagihan=tagihan, jumlah_bayar=1000)
+
+        response = self.client.post(
+            reverse('bendahara:siswa_update', args=[self.student.pk]),
+            {
+                'nis': self.student.nis,
+                'nama': self.student.nama,
+                'kelas': self.student.kelas,
+                'pondok': '',
+            },
+        )
+
+        self.assertRedirects(response, reverse('bendahara:siswa_list'))
+        self.student.refresh_from_db()
+        self.student.user.refresh_from_db()
+        self.assertFalse(self.student.aktif)
+        self.assertFalse(self.student.user.is_active)
+
+        delete_response = self.client.post(
+            reverse('bendahara:siswa_delete', args=[self.student.pk]),
+            follow=True,
+        )
+        self.assertTrue(Siswa.objects.filter(pk=self.student.pk).exists())
+        self.assertTrue(Tagihan.objects.filter(pk=tagihan.pk).exists())
+        self.assertContains(delete_response, 'riwayat tagihan atau pembayaran')
 
 
 class PemasukanNonSiswaTests(TestCase):

@@ -12,7 +12,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
-from django.http import HttpResponseForbidden
+from django.http import HttpResponseForbidden, JsonResponse
 from django.db.models import Prefetch, Q, Sum, Count, F
 from django.db.models.functions import Coalesce
 from django.shortcuts import render, redirect, get_object_or_404
@@ -21,7 +21,7 @@ from django.contrib.auth import authenticate, login, logout
 from django.http import HttpResponse
 from django.template.loader import render_to_string
 from django.utils.timezone import localdate
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_GET, require_POST
 
 from .models import (
     JenisPembayaran,
@@ -2845,9 +2845,35 @@ def pembayaran_list(request):
     })
 
 
+@require_GET
+def pembayaran_siswa_search(request):
+    kelas = request.GET.get('kelas', '').strip()
+    query = request.GET.get('q', '').strip()
+    if not kelas or len(query) < 2:
+        return JsonResponse({'results': []})
+
+    siswa_list = (
+        Siswa.objects.filter(aktif=True, kelas=kelas)
+        .filter(Q(nama__icontains=query) | Q(nis__icontains=query))
+        .order_by('nama', 'pk')[:10]
+    )
+    return JsonResponse({
+        'results': [
+            {
+                'id': siswa.pk,
+                'nama': siswa.nama,
+                'nis': siswa.nis,
+                'kelas': siswa.kelas,
+            }
+            for siswa in siswa_list
+        ],
+    })
+
+
 def pembayaran_create(request):
     siswa_id = request.GET.get('siswa') or request.POST.get('siswa') or request.POST.get('siswa_id')
     tagihan_id = request.GET.get('tagihan') or request.POST.get('tagihan_id')
+    search_class = request.GET.get('kelas_siswa') or request.POST.get('kelas_siswa') or ''
     current_semester = get_current_semester(request, source='POST' if request.method == 'POST' else 'GET')
     semester_id = request.GET.get('semester') or request.POST.get('semester') or request.POST.get('semester_id')
     if not semester_id and current_semester:
@@ -2867,10 +2893,17 @@ def pembayaran_create(request):
     )
 
     selected_siswa = Siswa.objects.filter(pk=siswa_id).first() if siswa_id else None
+    if not search_class and selected_siswa:
+        search_class = selected_siswa.kelas
     selected_semester = Semester.objects.filter(pk=semester_id).first() if semester_id else current_semester
 
     if request.method == 'POST':
-        form = PembayaranMultiForm(request.POST, siswa_id=siswa_id, semester_id=semester_id)
+        form = PembayaranMultiForm(
+            request.POST,
+            siswa_id=siswa_id,
+            semester_id=semester_id,
+            kelas_siswa=search_class,
+        )
         if lock_siswa:
             form.fields['siswa'].widget = form.fields['siswa'].hidden_widget()
 
@@ -2962,7 +2995,11 @@ def pembayaran_create(request):
         else:
             messages.error(request, "Pembayaran gagal disimpan. Periksa kembali data Anda.")
     else:
-        form = PembayaranMultiForm(siswa_id=siswa_id, semester_id=semester_id)
+        form = PembayaranMultiForm(
+            siswa_id=siswa_id,
+            semester_id=semester_id,
+            kelas_siswa=search_class,
+        )
         if lock_siswa:
             form.fields['siswa'].widget = form.fields['siswa'].hidden_widget()
 
@@ -2977,6 +3014,14 @@ def pembayaran_create(request):
     )
 
     semester_list = Semester.objects.all()
+    kelas_list = (
+        Siswa.objects.filter(aktif=True)
+        .exclude(kelas='')
+        .order_by()
+        .values_list('kelas', flat=True)
+        .distinct()
+        .order_by('kelas')
+    )
     
     return render(request, 'bendahara/pembayaran_form.html', {
         'form': form,
@@ -2991,6 +3036,8 @@ def pembayaran_create(request):
         'current_semester': selected_semester or current_semester,
         'back_to_detail': redirect_siswa_id is not None,
         'semester_list': semester_list,
+        'kelas_list': kelas_list,
+        'search_class': search_class,
     })
 
 
@@ -3167,41 +3214,91 @@ def upload_siswa(request):
     return redirect('bendahara:siswa_list')
 
 
+def get_siswa_tunggakan_summary(siswa):
+    tagihan_balances = (
+        Tagihan.objects.filter(siswa=siswa)
+        .annotate(total_dibayar=Coalesce(Sum('pembayaran_set__jumlah_bayar'), 0))
+        .values_list('nominal', 'total_dibayar')
+    )
+    outstanding_balances = [
+        nominal - total_dibayar
+        for nominal, total_dibayar in tagihan_balances
+        if nominal > total_dibayar
+    ]
+    return len(outstanding_balances), sum(outstanding_balances)
+
+
 def siswa_update(request, pk):
     siswa = get_object_or_404(Siswa, pk=pk)
+    was_active = siswa.aktif
 
     if request.method == 'POST':
         form = SiswaForm(request.POST, instance=siswa)
         if form.is_valid():
-            siswa = form.save()
-            auto_tagihan = create_auto_tagihan_for_siswa(siswa)
-            message = (
-                "Data siswa dan username akun portal berhasil diperbarui. "
-                "Jika kata sandi masih menggunakan kata sandi awal, kata sandi awal disesuaikan dengan NIS baru."
-            )
-            if auto_tagihan['semester'] and auto_tagihan['created_count'] > 0:
-                message += f" {auto_tagihan['created_count']} tagihan baru otomatis ditambahkan."
-            elif not auto_tagihan['semester']:
-                message += " Belum ada semester aktif, jadi sinkronisasi tagihan otomatis dilewati."
-            messages.success(request, message)
-            return redirect('bendahara:siswa_list')
+            outstanding_count, outstanding_total = get_siswa_tunggakan_summary(siswa)
+            if was_active and not form.cleaned_data['aktif'] and outstanding_count:
+                error = (
+                    f"Siswa belum bisa dinonaktifkan: masih ada {outstanding_count} tagihan "
+                    f"dengan sisa {format_rupiah(outstanding_total)}. Lunasi semua tagihan lintas semester terlebih dahulu."
+                )
+                form.add_error('aktif', error)
+                form.data = form.data.copy()
+                form.data['aktif'] = 'on'
+                messages.error(request, error)
+            else:
+                siswa = form.save()
+                auto_tagihan = create_auto_tagihan_for_siswa(siswa)
+                message = (
+                    "Data siswa dan username akun portal berhasil diperbarui. "
+                    "Jika kata sandi masih menggunakan kata sandi awal, kata sandi awal disesuaikan dengan NIS baru."
+                )
+                if auto_tagihan['semester'] and auto_tagihan['created_count'] > 0:
+                    message += f" {auto_tagihan['created_count']} tagihan baru otomatis ditambahkan."
+                elif not auto_tagihan['semester']:
+                    message += " Belum ada semester aktif, jadi sinkronisasi tagihan otomatis dilewati."
+                messages.success(request, message)
+                return redirect('bendahara:siswa_list')
     else:
         form = SiswaForm(instance=siswa)
 
+    outstanding_count, outstanding_total = get_siswa_tunggakan_summary(siswa)
     return render(request, 'bendahara/siswa_form.html', {
-        'form': form
+        'form': form,
+        'outstanding_count': outstanding_count,
+        'outstanding_total': outstanding_total,
     })
 
 
 def siswa_delete(request, pk):
     siswa = get_object_or_404(Siswa, pk=pk)
+    outstanding_count, outstanding_total = get_siswa_tunggakan_summary(siswa)
+    has_financial_history = (
+        Tagihan.objects.filter(siswa=siswa).exists()
+        or TransaksiPembayaran.objects.filter(siswa=siswa).exists()
+    )
 
     if request.method == 'POST':
+        if outstanding_count:
+            messages.error(
+                request,
+                f"Siswa belum bisa keluar: masih ada {outstanding_count} tagihan "
+                f"dengan sisa {format_rupiah(outstanding_total)}. Lunasi semua tagihan lintas semester terlebih dahulu.",
+            )
+            return redirect('bendahara:siswa_list')
+        if has_financial_history:
+            messages.error(
+                request,
+                "Siswa memiliki riwayat tagihan atau pembayaran. Untuk menjaga catatan keuangan, ubah statusnya menjadi nonaktif setelah lunas, jangan hapus datanya.",
+            )
+            return redirect('bendahara:siswa_list')
         siswa.delete()
         return redirect('bendahara:siswa_list')
 
     return render(request, 'bendahara/siswa_confirm_delete.html', {
-        'siswa': siswa
+        'siswa': siswa,
+        'outstanding_count': outstanding_count,
+        'outstanding_total': outstanding_total,
+        'has_financial_history': has_financial_history,
     })
 
 
