@@ -30,9 +30,24 @@
                 <h3 class="text-xl font-semibold text-slate-900">Daftar Siswa</h3>
                 <p class="text-sm text-slate-500">Kelola data siswa aktif dan nonaktif dengan tampilan yang lebih mudah dipindai.</p>
             </div>
-            <a href="{% url 'bendahara:siswa_create' %}" class="inline-flex items-center justify-center px-4 py-2.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-semibold shadow-sm">
-                Tambah Siswa
-            </a>
+            <div class="flex flex-col sm:items-end gap-2">
+                <div class="flex flex-wrap gap-2">
+                    {% if request.user.is_staff %}
+                        <form method="post" action="{% url 'bendahara:sync_siswa' %}" onsubmit="return confirm('Sinkronkan data siswa dari sistem sumber sekarang?');">
+                            {% csrf_token %}
+                            <button type="submit" class="inline-flex items-center justify-center px-4 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold shadow-sm">
+                                Sinkron dari Sistem
+                            </button>
+                        </form>
+                    {% endif %}
+                    <a href="{% url 'bendahara:siswa_create' %}" class="inline-flex items-center justify-center px-4 py-2.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-semibold shadow-sm">
+                        Tambah Siswa
+                    </a>
+                </div>
+                {% if request.user.is_staff %}
+                    <p class="text-xs text-slate-500">Siswa nonaktif ikut disinkronkan; data pondok lokal tidak diubah.</p>
+                {% endif %}
+            </div>
         </div>
 
         <div class="overflow-x-auto data-table">

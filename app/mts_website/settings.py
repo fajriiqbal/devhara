@@ -20,6 +20,8 @@ def env_list(name, default=""):
 
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "django-insecure-local-dev-key-change-me")
 DEBUG = env_bool("DJANGO_DEBUG", True)
+DATA_API_URL = os.getenv("DATA_API_URL", "").strip()
+DATA_API_KEY = os.getenv("DATA_API_KEY", "").strip()
 
 ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "127.0.0.1,localhost")
 CSRF_TRUSTED_ORIGINS = env_list("DJANGO_CSRF_TRUSTED_ORIGINS", "")

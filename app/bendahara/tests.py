@@ -1,10 +1,14 @@
+import json
 from io import BytesIO
 from datetime import date
 import re
+from unittest.mock import MagicMock, patch
+from urllib.error import URLError
+from urllib.parse import parse_qs, urlsplit
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from openpyxl import Workbook, load_workbook
 
@@ -171,6 +175,162 @@ class GuruWaliManagementTests(TestCase):
         response = self.client.get(reverse('bendahara:guru_wali_list'))
 
         self.assertEqual(response.status_code, 403)
+
+
+class StudentApiSyncTests(TestCase):
+    def setUp(self):
+        admin_user = get_user_model().objects.create_superuser(
+            username='sync-admin',
+            email='sync-admin@example.test',
+            password='Admin!Secure2026',
+        )
+        self.client.force_login(admin_user)
+
+    @staticmethod
+    def make_api_response(payload):
+        response = MagicMock()
+        response.__enter__.return_value = response
+        response.read.return_value = json.dumps(payload).encode('utf-8')
+        return response
+
+    @override_settings(
+        DATA_API_URL='https://source.example.test/api/students/',
+        DATA_API_KEY='test-api-key',
+    )
+    @patch('bendahara.views.open_api_request')
+    def test_staff_syncs_all_pages_by_nis_and_preserves_local_pondok(self, mock_open_api_request):
+        existing = Siswa.objects.create(
+            nis='SYNC-001',
+            nama='Nama Lama',
+            kelas='7A',
+            pondok='Pondok Lokal',
+        )
+        Semester.objects.create(
+            nama='Ganjil 2026/2027',
+            tahun_ajaran='2026/2027',
+            semester='Ganjil',
+            tanggal_mulai=date(2026, 7, 1),
+            tanggal_selesai=date(2026, 12, 31),
+            aktif=True,
+        )
+        JenisPembayaran.objects.create(
+            nama='Iuran Semester',
+            nominal_default=100000,
+            wajib_per_semester=True,
+        )
+        mock_open_api_request.side_effect = [
+            self.make_api_response({
+                'count': 3,
+                'limit': 2,
+                'offset': 0,
+                'next_offset': 2,
+                'results': [
+                    {
+                        'nis': 'SYNC-001',
+                        'full_name': 'Nama Diperbarui',
+                        'class_name': '8A',
+                        'is_active': False,
+                    },
+                    {
+                        'nis': '',
+                        'full_name': 'NIS Kosong',
+                        'class_name': '7A',
+                        'is_active': True,
+                    },
+                ],
+            }),
+            self.make_api_response({
+                'count': 3,
+                'limit': 2,
+                'offset': 2,
+                'next_offset': None,
+                'results': [
+                    {
+                        'nis': 'SYNC-002',
+                        'full_name': 'Siswa Baru',
+                        'class_name': '7B',
+                        'is_active': True,
+                    },
+                ],
+            }),
+        ]
+
+        response = self.client.post(reverse('bendahara:sync_siswa'), follow=True)
+
+        self.assertRedirects(response, reverse('bendahara:siswa_list'))
+        existing.refresh_from_db()
+        self.assertEqual(existing.nama, 'Nama Diperbarui')
+        self.assertEqual(existing.kelas, '8A')
+        self.assertFalse(existing.aktif)
+        self.assertEqual(existing.pondok, 'Pondok Lokal')
+        self.assertTrue(Siswa.objects.get(nis='SYNC-002').aktif)
+        self.assertEqual(Siswa.objects.count(), 2)
+
+        self.assertEqual(mock_open_api_request.call_count, 2)
+        first_request = mock_open_api_request.call_args_list[0].args[0]
+        second_request = mock_open_api_request.call_args_list[1].args[0]
+        self.assertEqual(first_request.get_header('Authorization'), 'Bearer test-api-key')
+        self.assertEqual(parse_qs(urlsplit(first_request.full_url).query), {
+            'is_active': ['all'],
+            'offset': ['0'],
+        })
+        self.assertEqual(parse_qs(urlsplit(second_request.full_url).query)['offset'], ['2'])
+        self.assertEqual(Tagihan.objects.count(), 0)
+        self.assertContains(response, '1 siswa baru ditambahkan dan 1 siswa diperbarui')
+        self.assertContains(response, '1 data dilewati karena NIS kosong')
+
+    @override_settings(
+        DATA_API_URL='https://source.example.test/api/students/',
+        DATA_API_KEY='test-api-key',
+    )
+    @patch('bendahara.views.open_api_request')
+    def test_api_failure_on_later_page_does_not_partially_sync(self, mock_open_api_request):
+        existing = Siswa.objects.create(
+            nis='SYNC-003',
+            nama='Nama Sebelum',
+            kelas='7A',
+        )
+        mock_open_api_request.side_effect = [
+            self.make_api_response({
+                'next_offset': 10,
+                'results': [{
+                    'nis': 'SYNC-003',
+                    'full_name': 'Nama Tidak Jadi',
+                    'class_name': '8A',
+                    'is_active': True,
+                }],
+            }),
+            URLError('connection failed'),
+        ]
+
+        response = self.client.post(reverse('bendahara:sync_siswa'), follow=True)
+
+        existing.refresh_from_db()
+        self.assertEqual(existing.nama, 'Nama Sebelum')
+        self.assertEqual(existing.kelas, '7A')
+        self.assertContains(response, 'Tidak dapat menghubungi API siswa.')
+
+    def test_sync_requires_staff_and_post(self):
+        regular_user = get_user_model().objects.create_user(
+            username='regular-sync-user',
+            password='Regular!Password2026',
+        )
+        self.client.force_login(regular_user)
+        self.assertEqual(
+            self.client.post(reverse('bendahara:sync_siswa')).status_code,
+            403,
+        )
+
+        admin_user = get_user_model().objects.create_superuser(
+            username='sync-post-admin',
+            email='sync-post-admin@example.test',
+            password='Admin!Secure2026',
+        )
+        self.client.force_login(admin_user)
+        self.assertEqual(
+            self.client.get(reverse('bendahara:sync_siswa')).status_code,
+            405,
+        )
 
 
 class PembayaranCreateTests(TestCase):

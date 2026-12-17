@@ -1,9 +1,14 @@
 import calendar
+import json
 import re
 from datetime import date, timedelta
 from functools import wraps
 from io import BytesIO
+from urllib.error import HTTPError, URLError
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.http import HttpResponseForbidden
@@ -15,6 +20,7 @@ from django.contrib.auth import authenticate, login, logout
 from django.http import HttpResponse
 from django.template.loader import render_to_string
 from django.utils.timezone import localdate
+from django.views.decorators.http import require_POST
 
 from .models import (
     JenisPembayaran,
@@ -1798,6 +1804,183 @@ def siswa_list(request):
     return render(request, 'bendahara/siswa_list.html', {
         'siswa_list': siswa_list
     })
+
+
+class StudentSyncError(Exception):
+    pass
+
+
+class SameOriginHttpsRedirectHandler(HTTPRedirectHandler):
+    def redirect_request(self, request, fp, code, message, headers, new_url):
+        source_url = urlsplit(request.full_url)
+        target_url = urlsplit(new_url)
+        if (
+            target_url.scheme != 'https'
+            or target_url.netloc.lower() != source_url.netloc.lower()
+        ):
+            return None
+        return super().redirect_request(request, fp, code, message, headers, new_url)
+
+
+def open_api_request(request, timeout):
+    return build_opener(SameOriginHttpsRedirectHandler()).open(request, timeout=timeout)
+
+
+def fetch_api_students():
+    api_url = settings.DATA_API_URL
+    api_key = settings.DATA_API_KEY
+    if not api_url or not api_key:
+        raise StudentSyncError(
+            "Konfigurasi DATA_API_URL dan DATA_API_KEY belum diatur pada environment aplikasi."
+        )
+
+    parsed_url = urlsplit(api_url)
+    if parsed_url.scheme != 'https' or not parsed_url.netloc:
+        raise StudentSyncError("DATA_API_URL harus berupa URL HTTPS yang valid.")
+
+    students = []
+    offset = 0
+    seen_offsets = set()
+
+    while offset is not None:
+        if offset in seen_offsets:
+            raise StudentSyncError("API mengembalikan offset berulang; sinkronisasi dibatalkan.")
+        seen_offsets.add(offset)
+
+        query = dict(parse_qsl(parsed_url.query, keep_blank_values=True))
+        query['is_active'] = 'all'
+        query['offset'] = str(offset)
+        request_url = urlunsplit((
+            parsed_url.scheme,
+            parsed_url.netloc,
+            parsed_url.path,
+            urlencode(query),
+            '',
+        ))
+        api_request = Request(
+            request_url,
+            headers={
+                'Accept': 'application/json',
+                'Authorization': f'Bearer {api_key}',
+            },
+        )
+
+        try:
+            with open_api_request(api_request, timeout=20) as response:
+                payload = json.loads(response.read().decode('utf-8'))
+        except HTTPError as exc:
+            raise StudentSyncError(
+                f"API siswa mengembalikan HTTP {exc.code}."
+            ) from exc
+        except (URLError, TimeoutError) as exc:
+            raise StudentSyncError("Tidak dapat menghubungi API siswa.") from exc
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise StudentSyncError("Respons API siswa bukan JSON UTF-8 yang valid.") from exc
+
+        if not isinstance(payload, dict) or not isinstance(payload.get('results'), list):
+            raise StudentSyncError("Format respons API siswa tidak sesuai: field results harus berupa daftar.")
+        if 'next_offset' not in payload:
+            raise StudentSyncError("Format respons API siswa tidak sesuai: field next_offset tidak ditemukan.")
+
+        students.extend(payload['results'])
+        next_offset = payload.get('next_offset')
+        if next_offset is not None and (
+            not isinstance(next_offset, int)
+            or isinstance(next_offset, bool)
+            or next_offset <= offset
+        ):
+            raise StudentSyncError("API siswa mengembalikan next_offset yang tidak valid.")
+        offset = next_offset
+
+    return students
+
+
+def normalize_api_student(record, index):
+    if not isinstance(record, dict):
+        raise StudentSyncError(f"Data siswa nomor {index} dari API bukan objek JSON.")
+
+    nis = record.get('nis')
+    if nis is None or not str(nis).strip():
+        return None
+
+    nis = str(nis).strip()
+    nama = record.get('full_name')
+    kelas = record.get('class_name')
+    aktif = record.get('is_active')
+    if not isinstance(nama, str) or not nama.strip():
+        raise StudentSyncError(f"Data siswa nomor {index} tidak memiliki full_name yang valid.")
+    if not isinstance(kelas, str) or not kelas.strip():
+        raise StudentSyncError(f"Data siswa nomor {index} tidak memiliki class_name yang valid.")
+    if not isinstance(aktif, bool):
+        raise StudentSyncError(f"Data siswa nomor {index} tidak memiliki is_active boolean yang valid.")
+
+    nama = nama.strip()
+    kelas = kelas.strip()
+    if len(nis) > 30 or len(nama) > 120 or len(kelas) > 30:
+        raise StudentSyncError(f"Data siswa nomor {index} melebihi panjang field yang didukung.")
+
+    return {
+        'nis': nis,
+        'nama': nama,
+        'kelas': kelas,
+        'aktif': aktif,
+    }
+
+
+@bendahara_staff_required
+@require_POST
+def sync_siswa(request):
+    try:
+        api_records = fetch_api_students()
+        normalized_students = []
+        seen_nis = set()
+        skipped_empty_nis = 0
+
+        for index, record in enumerate(api_records, start=1):
+            student = normalize_api_student(record, index)
+            if student is None:
+                skipped_empty_nis += 1
+                continue
+            if student['nis'] in seen_nis:
+                raise StudentSyncError("API siswa mengembalikan NIS duplikat; sinkronisasi dibatalkan.")
+            seen_nis.add(student['nis'])
+            normalized_students.append(student)
+
+        with transaction.atomic():
+            created_count = 0
+            updated_count = 0
+            for student in normalized_students:
+                _, created = Siswa.objects.update_or_create(
+                    nis=student['nis'],
+                    defaults={
+                        'nama': student['nama'],
+                        'kelas': student['kelas'],
+                        'aktif': student['aktif'],
+                    },
+                )
+                if created:
+                    created_count += 1
+                else:
+                    updated_count += 1
+    except StudentSyncError as exc:
+        messages.error(request, str(exc))
+        return redirect('bendahara:siswa_list')
+    except (IntegrityError, ValidationError) as exc:
+        messages.error(
+            request,
+            f"Sinkronisasi dibatalkan karena konflik dengan data akun lokal: {exc}",
+        )
+        return redirect('bendahara:siswa_list')
+
+    message = (
+        f"Sinkronisasi selesai: {created_count} siswa baru ditambahkan dan "
+        f"{updated_count} siswa diperbarui."
+    )
+    if skipped_empty_nis:
+        message += f" {skipped_empty_nis} data dilewati karena NIS kosong."
+    message += " Data pondok lokal dipertahankan karena field tersebut belum tersedia di API."
+    messages.success(request, message)
+    return redirect('bendahara:siswa_list')
 
 
 def siswa_create(request):

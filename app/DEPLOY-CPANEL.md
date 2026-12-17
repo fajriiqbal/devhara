@@ -78,9 +78,11 @@ DJANGO_DB_USER=user_database
 DJANGO_DB_PASSWORD=password_database
 DJANGO_DB_HOST=localhost
 DJANGO_DB_PORT=3306
+DATA_API_URL=https://pdm.mtssunankalijagatulung.sch.id/api/students/
+DATA_API_KEY=isi_key_api_di_environment
 ```
 
-Jika cPanel tidak punya form environment variable, variabel ini bisa sementara ditaruh di `passenger_wsgi.py`.
+Atur `DATA_API_URL` dan `DATA_API_KEY` pada environment aplikasi Python di cPanel. API key dikirim backend sebagai `Authorization: Bearer <key>`; jangan menaruh nilainya di source code, URL, atau browser. Setelah mengubah environment variable, restart aplikasi.
 
 ## 7. Buat database
 

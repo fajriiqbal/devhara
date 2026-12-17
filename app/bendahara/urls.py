@@ -29,6 +29,7 @@ from .views import (
     siswa_create,
     siswa_delete,
     siswa_list,
+    sync_siswa,
     siswa_update,
     tagihan_create,
     tagihan_download,
@@ -76,6 +77,7 @@ urlpatterns = [
     # Siswa
     path('siswa/', siswa_list, name='siswa_list'),
     path('siswa/tambah/', siswa_create, name='siswa_create'),
+    path('siswa/sinkronisasi/', sync_siswa, name='sync_siswa'),
     path('siswa/upload/', upload_siswa, name='upload_siswa'),
     path('siswa/<int:pk>/edit/', siswa_update, name='siswa_update'),
     path('siswa/<int:pk>/delete/', siswa_delete, name='siswa_delete'),
