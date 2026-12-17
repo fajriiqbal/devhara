@@ -28,7 +28,7 @@
         <div class="px-6 py-5 border-b border-slate-200/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
                 <h3 class="text-xl font-semibold text-slate-900">Daftar Siswa</h3>
-                <p class="text-sm text-slate-500">Kelola data siswa aktif dan nonaktif dengan tampilan yang lebih mudah dipindai.</p>
+                <p class="text-sm text-slate-500">Filter berdasarkan kelas dan telusuri data siswa per halaman.</p>
             </div>
             <div class="flex flex-col sm:items-end gap-2">
                 <div class="flex flex-wrap gap-2">
@@ -71,6 +71,34 @@
                 </section>
             </div>
         {% endif %}
+
+        <form method="get" class="flex flex-col gap-3 border-b border-slate-200/80 bg-slate-50/60 px-6 py-4 sm:flex-row sm:items-end sm:justify-between">
+            <div class="w-full sm:max-w-xs">
+                <label for="studentClassFilter" class="mb-1 block text-sm font-semibold text-slate-700">Filter kelas</label>
+                <select id="studentClassFilter" name="kelas" class="w-full rounded-xl border-slate-300 bg-white">
+                    <option value="">Semua kelas</option>
+                    {% for kelas in kelas_list %}
+                        <option value="{{ kelas }}" {% if kelas_filter == kelas %}selected{% endif %}>{{ kelas }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="flex items-center gap-3">
+                <button type="submit" class="inline-flex items-center justify-center rounded-xl bg-blue-600 px-4 py-2.5 font-semibold text-white shadow-sm hover:bg-blue-700">
+                    Terapkan Filter
+                </button>
+                {% if kelas_filter %}
+                    <a href="{% url 'bendahara:siswa_list' %}" class="text-sm font-semibold text-slate-600 hover:text-slate-900">Reset</a>
+                {% endif %}
+            </div>
+        </form>
+
+        <div class="flex flex-col gap-2 px-6 py-3 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between">
+            <span>
+                Menampilkan {{ page_obj.start_index }}–{{ page_obj.end_index }} dari {{ total_siswa }} siswa
+                {% if kelas_filter %}di kelas {{ kelas_filter }}{% endif %}
+            </span>
+            <span>25 siswa per halaman</span>
+        </div>
 
         <div class="overflow-x-auto data-table">
             <table class="min-w-full divide-y divide-slate-200">
@@ -132,6 +160,28 @@
                 </tbody>
             </table>
         </div>
+
+        {% if page_obj.paginator.num_pages > 1 %}
+            <nav aria-label="Navigasi halaman siswa" class="flex items-center justify-between border-t border-slate-200/80 px-6 py-4">
+                {% if page_obj.has_previous %}
+                    <a href="?{% if kelas_filter %}kelas={{ kelas_filter|urlencode }}&amp;{% endif %}page={{ page_obj.previous_page_number }}" class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                        Sebelumnya
+                    </a>
+                {% else %}
+                    <span class="rounded-xl border border-slate-100 px-4 py-2 text-sm text-slate-300">Sebelumnya</span>
+                {% endif %}
+
+                <span class="text-sm font-semibold text-slate-600">Halaman {{ page_obj.number }} dari {{ page_obj.paginator.num_pages }}</span>
+
+                {% if page_obj.has_next %}
+                    <a href="?{% if kelas_filter %}kelas={{ kelas_filter|urlencode }}&amp;{% endif %}page={{ page_obj.next_page_number }}" class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                        Berikutnya
+                    </a>
+                {% else %}
+                    <span class="rounded-xl border border-slate-100 px-4 py-2 text-sm text-slate-300">Berikutnya</span>
+                {% endif %}
+            </nav>
+        {% endif %}
     </div>
 </div>
 {% endblock %}

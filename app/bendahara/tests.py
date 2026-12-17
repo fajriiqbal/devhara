@@ -203,6 +203,33 @@ class StudentApiSyncTests(TestCase):
         self.assertContains(response, 'Hanya siswa aktif yang disinkronkan')
         self.assertNotContains(response, "return confirm('Sinkronkan data siswa")
 
+    def test_student_list_filters_by_class_and_paginates(self):
+        Siswa.objects.bulk_create([
+            Siswa(nis=f'PAGE-7A-{index:02d}', nama=f'Siswa 7A {index:02d}', kelas='7A')
+            for index in range(31)
+        ] + [
+            Siswa(nis=f'PAGE-8A-{index:02d}', nama=f'Siswa 8A {index:02d}', kelas='8A')
+            for index in range(3)
+        ])
+
+        first_page = self.client.get(
+            reverse('bendahara:siswa_list'),
+            {'kelas': '7A'},
+        )
+        self.assertEqual(first_page.status_code, 200)
+        self.assertEqual(first_page.context['total_siswa'], 31)
+        self.assertEqual(first_page.context['page_obj'].paginator.num_pages, 2)
+        self.assertEqual(len(first_page.context['siswa_list']), 25)
+        self.assertTrue(all(siswa.kelas == '7A' for siswa in first_page.context['siswa_list']))
+
+        second_page = self.client.get(
+            reverse('bendahara:siswa_list'),
+            {'kelas': '7A', 'page': '2'},
+        )
+        self.assertEqual(second_page.context['page_obj'].number, 2)
+        self.assertEqual(len(second_page.context['siswa_list']), 6)
+        self.assertContains(first_page, '?kelas=7A&amp;page=2')
+
     @override_settings(
         DATA_API_URL='https://source.example.test/api/students/',
         DATA_API_KEY='test-api-key',
@@ -381,6 +408,103 @@ class StudentApiSyncTests(TestCase):
             self.client.get(reverse('bendahara:sync_siswa')).status_code,
             405,
         )
+
+
+class BulkBillingTests(TestCase):
+    def setUp(self):
+        admin_user = get_user_model().objects.create_superuser(
+            username='bulk-billing-admin',
+            email='bulk-billing-admin@example.test',
+            password='Admin!Secure2026',
+        )
+        self.client.force_login(admin_user)
+        self.semester = Semester.objects.create(
+            nama='Ganjil 2026/2027',
+            tahun_ajaran='2026/2027',
+            semester='Ganjil',
+            tanggal_mulai=date(2026, 7, 1),
+            tanggal_selesai=date(2026, 12, 31),
+            aktif=True,
+        )
+        self.jenis = JenisPembayaran.objects.create(
+            nama='Iuran Semester',
+            nominal_default=75000,
+            wajib_per_semester=True,
+        )
+        self.siswa_7a = Siswa.objects.create(
+            nis='BULK-7A-001',
+            nama='Siswa Aktif 7A',
+            kelas='7A',
+        )
+        self.siswa_7a_lain = Siswa.objects.create(
+            nis='BULK-7A-002',
+            nama='Siswa Aktif 7A Lain',
+            kelas='7A',
+        )
+        self.siswa_8a = Siswa.objects.create(
+            nis='BULK-8A-001',
+            nama='Siswa Aktif 8A',
+            kelas='8A',
+        )
+        self.siswa_7a_nonaktif = Siswa.objects.create(
+            nis='BULK-7A-003',
+            nama='Siswa Nonaktif 7A',
+            kelas='7A',
+            aktif=False,
+        )
+
+    def make_bulk_request(self, kelas):
+        return self.client.post(
+            reverse('bendahara:buat_tagihan_semester'),
+            {
+                'kelas': kelas,
+                'semester': str(self.semester.pk),
+                'jenis_pembayaran': [str(self.jenis.pk)],
+                'nominal': '75000',
+                'jatuh_tempo': '',
+            },
+            follow=True,
+        )
+
+    def test_bulk_billing_can_target_class_and_skip_existing_invoices(self):
+        page = self.client.get(reverse('bendahara:buat_tagihan_semester'))
+        self.assertEqual(page.status_code, 200)
+        self.assertEqual(page.context['jumlah_siswa_target'], 3)
+        self.assertContains(page, '7A (2 siswa aktif)')
+        self.assertContains(page, '8A (1 siswa aktif)')
+
+        first_response = self.make_bulk_request('7A')
+        self.assertEqual(
+            Tagihan.objects.filter(semester=self.semester).count(),
+            2,
+        )
+        self.assertEqual(
+            set(Tagihan.objects.filter(semester=self.semester).values_list('siswa_id', flat=True)),
+            {self.siswa_7a.pk, self.siswa_7a_lain.pk},
+        )
+        self.assertContains(first_response, 'Berhasil membuat 2 tagihan baru untuk kelas 7A')
+
+        repeated_response = self.make_bulk_request('7A')
+        self.assertEqual(Tagihan.objects.filter(semester=self.semester).count(), 2)
+        self.assertContains(repeated_response, '0 tagihan baru untuk kelas 7A')
+        self.assertContains(repeated_response, '2 tagihan sudah ada dan tidak dibuat ulang')
+
+        all_classes_response = self.make_bulk_request('')
+        self.assertEqual(Tagihan.objects.filter(semester=self.semester).count(), 3)
+        self.assertTrue(
+            Tagihan.objects.filter(
+                siswa=self.siswa_8a,
+                semester=self.semester,
+                jenis=self.jenis,
+            ).exists()
+        )
+        self.assertFalse(
+            Tagihan.objects.filter(
+                siswa=self.siswa_7a_nonaktif,
+                semester=self.semester,
+            ).exists()
+        )
+        self.assertContains(all_classes_response, 'Berhasil membuat 1 tagihan baru untuk semua kelas')
 
 
 class PembayaranCreateTests(TestCase):
@@ -835,6 +959,7 @@ class TagihanThermalPrintTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, reverse('bendahara:tagihan_kelas_pdf_page'))
+        self.assertContains(response, reverse('bendahara:buat_tagihan_semester'))
         self.assertNotContains(response, 'Download PDF struk tagihan per kelas')
         self.assertNotContains(response, 'target="_blank"')
 

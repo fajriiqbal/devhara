@@ -12,8 +12,8 @@
     <div class="grid gap-4 md:grid-cols-3">
         <div class="panel-card rounded-3xl p-5">
             <div class="text-xs font-bold uppercase tracking-[0.22em] text-slate-400">Mode Kerja</div>
-            <div class="mt-3 text-lg font-semibold text-slate-900">Kelola tagihan per siswa</div>
-            <p class="mt-2 text-sm text-slate-500">Operator bisa melihat status pembayaran tanpa perlu pindah halaman terlalu sering.</p>
+            <div class="mt-3 text-lg font-semibold text-slate-900">Kelola tagihan satu per satu atau massal</div>
+            <p class="mt-2 text-sm text-slate-500">Buat tagihan untuk kelas tertentu sekaligus, atau tetap kelola tagihan per siswa.</p>
         </div>
 
         <div class="panel-card rounded-3xl p-5">
@@ -43,6 +43,10 @@
                 <a href="{% url 'bendahara:tagihan_kelas_pdf_page' %}{% if semester_aktif %}?semester={{ semester_aktif.id }}{% endif %}"
                    class="inline-flex items-center justify-center px-4 py-2.5 rounded-2xl bg-slate-700 hover:bg-slate-800 text-white font-semibold shadow-sm">
                     PDF Termal per Kelas
+                </a>
+                <a href="{% url 'bendahara:buat_tagihan_semester' %}"
+                   class="inline-flex items-center justify-center px-4 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold shadow-sm">
+                    Buat Tagihan Massal
                 </a>
                 <a href="{% url 'bendahara:tagihan_create' %}{% if semester_aktif %}?semester={{ semester_aktif.id }}{% endif %}"
                    class="inline-flex items-center justify-center px-4 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-semibold shadow-sm">

@@ -10,6 +10,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
+from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
 from django.http import HttpResponseForbidden
 from django.db.models import Prefetch, Q, Sum, Count, F
@@ -1800,9 +1801,26 @@ def semester_toggle(request, pk):
 
 # ================= SISWA =================
 def siswa_list(request):
-    siswa_list = Siswa.objects.select_related('user').all()
+    kelas_filter = request.GET.get('kelas', '').strip()
+    siswa_queryset = Siswa.objects.select_related('user').order_by('kelas', 'nama', 'pk')
+    if kelas_filter:
+        siswa_queryset = siswa_queryset.filter(kelas=kelas_filter)
+
+    kelas_list = (
+        Siswa.objects.exclude(kelas='')
+        .order_by()
+        .values_list('kelas', flat=True)
+        .distinct()
+        .order_by('kelas')
+    )
+    paginator = Paginator(siswa_queryset, 25)
+    page_obj = paginator.get_page(request.GET.get('page'))
     return render(request, 'bendahara/siswa_list.html', {
-        'siswa_list': siswa_list
+        'siswa_list': page_obj.object_list,
+        'kelas_list': kelas_list,
+        'kelas_filter': kelas_filter,
+        'page_obj': page_obj,
+        'total_siswa': paginator.count,
     })
 
 
@@ -3479,12 +3497,15 @@ def buat_tagihan_semester(request):
     if request.method == 'POST':
         form = BulkTagihanForm(request.POST)
         if form.is_valid():
+            kelas = form.cleaned_data['kelas']
             semester = form.cleaned_data['semester']
             jenis_pembayaran_list = form.cleaned_data['jenis_pembayaran']
             nominal = form.cleaned_data['nominal']
             jatuh_tempo = form.cleaned_data['jatuh_tempo']
             
             siswa_aktif = Siswa.objects.filter(aktif=True)
+            if kelas:
+                siswa_aktif = siswa_aktif.filter(kelas=kelas)
             created_count = 0
             skipped_count = 0
             
@@ -3531,7 +3552,12 @@ def buat_tagihan_semester(request):
                             else:
                                 skipped_count += 1
             
-            messages.success(request, f"Berhasil membuat {created_count} tagihan baru. {skipped_count} tagihan sudah ada.")
+            target_description = f"untuk kelas {kelas}" if kelas else "untuk semua kelas"
+            messages.success(
+                request,
+                f"Berhasil membuat {created_count} tagihan baru {target_description}. "
+                f"{skipped_count} tagihan sudah ada dan tidak dibuat ulang.",
+            )
             url = redirect('bendahara:tagihan_list')
             url['Location'] += f'?{semester_query_param(semester)}'
             return url
@@ -3539,9 +3565,22 @@ def buat_tagihan_semester(request):
             messages.error(request, "Form tidak valid, cek kembali input!")
     else:
         form = BulkTagihanForm()
+
+    kelas_target = form['kelas'].value() or ''
+    siswa_aktif = Siswa.objects.filter(aktif=True)
+    siswa_count_by_class = {'': siswa_aktif.count()}
+    siswa_count_by_class.update({
+        row['kelas']: row['jumlah']
+        for row in siswa_aktif.exclude(kelas='')
+        .values('kelas')
+        .annotate(jumlah=Count('pk'))
+        .order_by('kelas')
+    })
     
     return render(request, 'bendahara/buat_tagihan_semester.html', {
-        'form': form
+        'form': form,
+        'jumlah_siswa_target': siswa_count_by_class.get(kelas_target, 0),
+        'siswa_count_by_class': siswa_count_by_class,
     })
 
 

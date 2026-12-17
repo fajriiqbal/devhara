@@ -1,5 +1,6 @@
 from django import forms
 from django.contrib.auth import get_user_model
+from django.db.models import Count
 from itertools import zip_longest
 
 from .models import (
@@ -291,6 +292,14 @@ class PembayaranEditForm(forms.Form):
 
 
 class BulkTagihanForm(forms.Form):
+    kelas = forms.ChoiceField(
+        choices=[('', 'Semua kelas')],
+        required=False,
+        label='Target Kelas',
+        widget=forms.Select(attrs={
+            'class': 'w-full rounded-xl border-slate-300 bg-white px-4 py-3',
+        }),
+    )
     semester = forms.ModelChoiceField(
         queryset=Semester.objects.filter(aktif=True),
         label='Semester',
@@ -327,6 +336,17 @@ class BulkTagihanForm(forms.Form):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        active_class_counts = (
+            Siswa.objects.filter(aktif=True)
+            .exclude(kelas='')
+            .values('kelas')
+            .annotate(jumlah=Count('pk'))
+            .order_by('kelas')
+        )
+        self.fields['kelas'].choices = [('', 'Semua kelas')] + [
+            (row['kelas'], f"{row['kelas']} ({row['jumlah']} siswa aktif)")
+            for row in active_class_counts
+        ]
         active_semester = Semester.objects.filter(aktif=True).first()
         self.fields['semester'].queryset = Semester.objects.filter(aktif=True)
         if active_semester:
